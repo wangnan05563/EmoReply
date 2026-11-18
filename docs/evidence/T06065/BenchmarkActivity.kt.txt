@@ -1,0 +1,169 @@
+package com.paddle.ocr.demo
+
+import android.app.Activity
+import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.os.Debug
+import android.util.Log
+import com.paddle.ocr.EngineConfig
+import com.paddle.ocr.PaddleOCR
+import com.paddle.ocr.PaddleOCRConfig
+import com.paddle.ocr.util.OpenCVUtils
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Headless benchmark entry used only by the T06065 OCR model evaluation.
+ *
+ * adb shell am start -n com.paddle.ocr.demo/.BenchmarkActivity --es variant tiny
+ *
+ * Every variant loads its own det/rec ONNX pair from assets/bench and runs the
+ * three fixed test images once for warm-up, then three measured passes.
+ */
+class BenchmarkActivity : Activity() {
+
+    private data class ModelVariant(
+        val name: String,
+        val det: String,
+        val rec: String,
+        val yml: String,
+    )
+
+    private val variants = mapOf(
+        "tiny" to ModelVariant(
+            "PP-OCRv6-tiny",
+            "bench/tiny_det.onnx",
+            "bench/tiny_rec.onnx",
+            "bench/tiny_rec.yml",
+        ),
+        "small" to ModelVariant(
+            "PP-OCRv6-small",
+            "bench/small_det.onnx",
+            "bench/small_rec.onnx",
+            "bench/small_rec.yml",
+        ),
+        "v5" to ModelVariant(
+            "PP-OCRv5-mobile",
+            "bench/v5_det.onnx",
+            "bench/v5_rec.onnx",
+            "bench/v5_rec.yml",
+        ),
+    )
+
+    private val images = listOf(
+        "printed.png",
+        "chat.png",
+        "handwriting_kai.png",
+        "printed_small.png",
+        "chat_small.png",
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val variantKey = intent.getStringExtra("variant") ?: "tiny"
+        val variant = variants[variantKey] ?: variants.getValue("tiny")
+        Thread {
+            val report = try {
+                runBlocking { runBenchmark(variant, variantKey) }
+            } catch (t: Throwable) {
+                Log.e(TAG, "benchmark failed", t)
+                JSONObject()
+                    .put("variant", variant.name)
+                    .put("variantKey", variantKey)
+                    .put("error", t.toString())
+                    .put("stack", t.stackTraceToString())
+            }
+            val json = report.toString(2)
+            Log.i(TAG, "RESULT " + json)
+            try {
+                File(getExternalFilesDir(null), "ocr-bench-$variantKey.json")
+                    .writeText(json)
+            } catch (t: Throwable) {
+                Log.e(TAG, "write result failed", t)
+            }
+            runOnUiThread { finish() }
+        }.start()
+    }
+
+    private suspend fun runBenchmark(variant: ModelVariant, variantKey: String): JSONObject {
+        val report = JSONObject()
+            .put("variant", variant.name)
+            .put("variantKey", variantKey)
+            .put("detModel", variant.det)
+            .put("recModel", variant.rec)
+            .put("device", android.os.Build.MODEL)
+            .put("abi", android.os.Build.SUPPORTED_ABIS.joinToString(","))
+            .put("sdk", android.os.Build.VERSION.SDK_INT)
+            .put("pssBeforeLoadKb", Debug.getPss())
+        val t0 = System.currentTimeMillis()
+        if (!OpenCVUtils.init(this)) {
+            throw IllegalStateException("OpenCV init failed")
+        }
+        val ocr = PaddleOCR.create(
+            context = this,
+            config = PaddleOCRConfig(recScoreThresh = 0.0f, recBatchSize = 1),
+            engineConfig = EngineConfig(numThreads = 4),
+            detModelAssetPath = variant.det,
+            recModelAssetPath = variant.rec,
+            recConfigAssetPath = variant.yml,
+        )
+        report.put("createWallMs", System.currentTimeMillis() - t0)
+            .put("coldLoadMs", ocr.coldLoadTimeMs)
+            .put("pssAfterLoadKb", Debug.getPss())
+
+        // Decode all bitmaps once so file IO is not counted in OCR latency.
+        val bitmaps = images.associateWith { name ->
+            assets.open("bench/images/$name").use { BitmapFactory.decodeStream(it) }
+        }
+
+        // Warm-up pass.
+        bitmaps.forEach { (_, bmp) -> ocr.recognize(bmp) }
+
+        val rounds = 5
+        var peakPss = Debug.getPss()
+        val imageResults = JSONArray()
+        val sampleArrays = mutableMapOf<String, JSONArray>()
+        bitmaps.keys.forEach { name ->
+            val samples = JSONArray()
+            sampleArrays[name] = samples
+            imageResults.put(JSONObject().put("image", name).put("samples", samples))
+        }
+        var sequence = 0
+        repeat(rounds) { roundIdx ->
+            bitmaps.forEach { (name, bmp) ->
+                val r = ocr.recognize(bmp)
+                val pss = Debug.getPss()
+                if (pss > peakPss) peakPss = pss
+                sequence++
+                val sample = JSONObject()
+                    .put("run", sequence)
+                    .put("round", roundIdx + 1)
+                    .put("detMs", r.detectionTimeMs)
+                    .put("recMs", r.recognitionTimeMs)
+                    .put("totalMs", r.totalTimeMs)
+                    .put("lines", r.lineCount)
+                    .put("pssKb", pss)
+                    .put("text", r.results.joinToString("|") { it.text })
+                    .put(
+                        "avgConfidence",
+                        if (r.results.isEmpty()) 0.0
+                        else r.results.map { it.confidence.toDouble() }.average()
+                    )
+                    .put("detShape", r.detInputShape.joinToString("x"))
+                sampleArrays.getValue(name).put(sample)
+            }
+        }
+        report.put("rounds", rounds)
+        report.put("images", imageResults)
+        report.put("peakPssKb", peakPss)
+        report.put("pssAfterRunsKb", Debug.getPss())
+        ocr.release()
+        return report
+    }
+
+    companion object {
+        private const val TAG = "OCR_BENCH"
+    }
+}
