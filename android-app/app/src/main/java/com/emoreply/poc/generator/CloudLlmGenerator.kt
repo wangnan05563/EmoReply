@@ -59,6 +59,12 @@ class CloudLlmGenerator(
         } catch (e: IOException) {
             Log.w(TAG, "LLM 网络异常: ${e.message}")
             throw CloudLlmException(0, "network error: ${e.message}", "网络异常，无法连接生成服务")
+        } catch (e: Exception) {
+            // T06062：JSON 解析/URI 构造等非 IO 异常此前会逃逸到生成线程，线程静默死亡后
+            // IME 的 generating 永远为 true（表现为「无回复 + 一直正在生成」）。统一收口为 C24 降级。
+            Log.w(TAG, "LLM 响应异常: ${e.javaClass.simpleName}: ${e.message}")
+            throw CloudLlmException(0, "response error: ${e.javaClass.simpleName}",
+                "生成服务响应异常，已降级为本地模板")
         } finally {
             conn?.disconnect()
         }
@@ -98,11 +104,23 @@ class CloudLlmGenerator(
     }
 
     private fun parseChoices(text: String): List<String> {
-        val choices = JSONObject(text).optJSONArray("choices")
+        val root = try {
+            JSONObject(text)
+        } catch (e: Exception) {
+            // 200 但响应体是 HTML/网关错误页时 org.json 会抛 JSONException，须转成可降级的业务异常。
+            throw CloudLlmException(200, "invalid json: ${e.javaClass.simpleName}",
+                "生成服务返回格式异常，已降级为本地模板")
+        }
+        val choices = root.optJSONArray("choices")
             ?: throw CloudLlmException(200, "response missing choices", "生成服务返回格式异常")
-        val result = (0 until choices.length()).mapNotNull { i ->
-            choices.getJSONObject(i).optJSONObject("message")?.optString("content")?.trim()
-        }.filter { it.isNotEmpty() }
+        val result = try {
+            (0 until choices.length()).mapNotNull { i ->
+                choices.getJSONObject(i).optJSONObject("message")?.optString("content")?.trim()
+            }.filter { it.isNotEmpty() }
+        } catch (e: Exception) {
+            throw CloudLlmException(200, "invalid choices: ${e.javaClass.simpleName}",
+                "生成服务返回格式异常，已降级为本地模板")
+        }
         if (result.isEmpty()) {
             throw CloudLlmException(200, "empty choices content", "生成服务未返回内容")
         }

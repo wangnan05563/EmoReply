@@ -783,24 +783,41 @@ class EmoReplyImeService : InputMethodService() {
             runCatching { requestHideSelf(0) }
         }
         Thread {
-            if (needRestore) Thread.sleep(IME_HIDE_SETTLE_MS) // 等收起动画完成
-            var messages = EmoReplyReaderService.captureVisibleMessages()
-            var via = "节点树"
-            if (messages.isEmpty()) {
-                // T01343：读屏范围可配置（UxSettings.readScreens，默认 1 屏）——
-                // 当前屏 + 上滑 N-1 屏；T01291 默认值由 2 屏简化为 1 屏保持不变
-                messages = EmoReplyReaderService.captureMultiScreen(
-                    extraScreens = UxSettings.readScreens(this@EmoReplyImeService) - 1,
-                )
-                via = "截图OCR"
-            }
-            val result = messages
-            val source = via
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                readingScreen = false
-                progressReceiver?.let { runCatching { unregisterReceiver(it) } }
-                if (needRestore) restoreImeAfterRead()
-                applyReadResult(result, source)
+            try {
+                if (needRestore) Thread.sleep(IME_HIDE_SETTLE_MS) // 等收起动画完成
+                var messages = EmoReplyReaderService.captureVisibleMessages()
+                var via = "节点树"
+                if (messages.isEmpty()) {
+                    // T01343：读屏范围可配置（UxSettings.readScreens，默认 1 屏）——
+                    // 当前屏 + 上滑 N-1 屏；T01291 默认值由 2 屏简化为 1 屏保持不变
+                    messages = EmoReplyReaderService.captureMultiScreen(
+                        extraScreens = UxSettings.readScreens(this@EmoReplyImeService) - 1,
+                    )
+                    via = "截图OCR"
+                }
+                val result = messages
+                val source = via
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    readingScreen = false
+                    progressReceiver?.let { runCatching { unregisterReceiver(it) } }
+                    if (needRestore) restoreImeAfterRead()
+                    applyReadResult(result, source)
+                }
+            } catch (e: Exception) {
+                // T06062：采集异常同样必须回主线程落定 readingScreen 并注销 receiver，
+                // 否则读屏按钮会永久停在「正在读取」，后续点击全部无效。
+                Log.e(TAG_IME, "read screen failed: ${e.javaClass.simpleName}: ${e.message}", e)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    readingScreen = false
+                    progressReceiver?.let { runCatching { unregisterReceiver(it) } }
+                    if (needRestore) restoreImeAfterRead()
+                    summaryView?.text = "读屏失败：${e.javaClass.simpleName}"
+                    Toast.makeText(
+                        this@EmoReplyImeService,
+                        "读屏失败，请确认聊天窗在前台且读屏服务已开启",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
             }
         }.start()
     }
@@ -1157,6 +1174,8 @@ class EmoReplyImeService : InputMethodService() {
             listOf(text)
         }
         val (turns, current) = splitDialogueTurns(lines)
+        // T06062：只记录结构信号（行数/轮数/是否解析出对方），不打印聊天正文，便于真机 logcat 定位。
+        Log.i(TAG_IME, "manual: readScreen=$isReadScreen lines=${lines.size} turns=${turns.size} current=${current != null}")
         if (current == null) {
             Toast.makeText(
                 this,
@@ -1170,11 +1189,28 @@ class EmoReplyImeService : InputMethodService() {
         iconGeneratePanel?.alpha = 0.35f // T01122：生成中图标半透明（T01127 起 feedback 落在 ✨）
         summaryView?.text = "正在生成候选…"
         Thread {
-            val outcome = runManualPipeline(current, turns)
+            // T06062：线程内任何未捕获异常都会让 generating 永久保持 true（后续点击只提示
+            // 「正在生成」）；这里做最后一道兜底，保证终态一定落定、用户能看到明确失败提示。
+            var outcome: PipelineOutcome? = null
+            try {
+                outcome = runManualPipeline(current, turns)
+            } catch (e: Exception) {
+                Log.e(TAG_IME, "manual pipeline failed: ${e.javaClass.simpleName}: ${e.message}", e)
+            }
             mainHandler.post {
                 generating = false
                 iconGeneratePanel?.alpha = 1f
-                showManualOutcome(outcome)
+                val result = outcome
+                if (result != null) {
+                    showManualOutcome(result)
+                } else {
+                    summaryView?.text = "生成失败：云端与本地模板均未返回候选"
+                    Toast.makeText(
+                        this,
+                        "生成失败，请稍后重试（详情见 logcat）",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
             }
         }.start()
     }
@@ -1281,19 +1317,37 @@ class EmoReplyImeService : InputMethodService() {
         val purpose = UxSettings.purpose(this)
         // T01262 FR-8.8：同类场景的收藏话术进管线（prompt 优先参考，禁止原样复制）
         val favorites = favoriteTexts()
-        return try {
+        val outcome = try {
             (cloudPipeline(style) ?: stubPipeline(style))
                 .handle(n, history, opts = ReplyOptions(manual = true, tone = tone,
                     exclude = exclude, scenario = scenario, purpose = purpose, favorites = favorites,
                     multiTone = UxSettings.multiTone(this))) // T01349：多风格并行（默认关）
-        } catch (e: CloudLlmGenerator.CloudLlmException) {
-            // C24：明确提示 + 降级为本地模板，不崩溃、不静默失败
+        } catch (e: Exception) {
+            // C24：明确提示 + 降级为本地模板，不崩溃、不静默失败。
+            // T06062：catch 从 CloudLlmException 扩到 Exception——JSON/URI 等运行时异常
+            // 此前会穿透到生成线程，导致无候选且 generating 卡死。
+            val notice = (e as? CloudLlmGenerator.CloudLlmException)?.userMessage
+                ?: "生成异常，已降级为本地模板"
+            Log.w(TAG_IME, "manual pipeline fallback: ${e.javaClass.simpleName}: ${e.message}")
             stubPipeline(style)
                 .handle(n, history, opts = ReplyOptions(manual = true, tone = tone,
                     exclude = exclude, scenario = scenario, purpose = purpose, favorites = favorites,
                     multiTone = UxSettings.multiTone(this)))
-                .copy(notice = e.userMessage)
-        }.also { outcome ->
+                .copy(notice = notice)
+        }
+        // T06062：端侧后端「正常返回空列表」不抛异常，此前会得到 0 候选且无提示
+        // （与“无回复”不可区分）；统一回退本地模板并给出可解释 notice。
+        val effective = if (outcome.candidates.isEmpty() && outcome.notice == null) {
+            Log.w(TAG_IME, "manual pipeline empty candidates, fallback to stub")
+            stubPipeline(style)
+                .handle(n, history, opts = ReplyOptions(manual = true, tone = tone,
+                    exclude = exclude, scenario = scenario, purpose = purpose, favorites = favorites,
+                    multiTone = UxSettings.multiTone(this)))
+                .copy(notice = "生成服务未返回候选，已使用本地模板")
+        } else {
+            outcome
+        }
+        return effective.also { result ->
             // T01158 FR-7.1：记住本次请求，供「换一批」重跑（会话上下文不变）
             lastManualRequest = current to turns
             // T01350：暂存本次生成场景维度（关系/tone/风格），采纳/忽略时入三维统计
@@ -1303,8 +1357,8 @@ class EmoReplyImeService : InputMethodService() {
             // 生成过一条即纳入会话上下文（无论是否命中风险提示），支撑多轮
             manualHistory.add(n)
             if (manualHistory.size > MANUAL_HISTORY_LIMIT) manualHistory.removeAt(0)
-            lastManualCandidates = outcome.candidates
-            lastManualNotice = outcome.notice
+            lastManualCandidates = result.candidates
+            lastManualNotice = result.notice
         }
     }
 
@@ -1342,18 +1396,27 @@ class EmoReplyImeService : InputMethodService() {
     /** T01243 FR-8.1：端侧优先（飞行/无网/隐私可用）→ 云端 → 均不可用返回 null 走桩。 */
     private fun cloudPipeline(style: String): ReplyPipeline? {
         val config = GeneratorSettings.load(this)
+        val onDeviceReady = GeneratorSettings.isOnDeviceReady(config)
+        val cloudReady = GeneratorSettings.isCloudReady(config)
         // 端侧后端就绪则优先：离线也能出候选，无需任何网络/密钥
-        if (GeneratorSettings.isOnDeviceReady(config)) {
+        if (onDeviceReady) {
             MediaPipeOnDeviceGenerator.create(this, config.modelPath)
                 ?.let { gen ->
+                    Log.i(TAG_IME, "cloud: onDeviceReady=true cloudReady=$cloudReady backend=on-device")
                     return ReplyPipeline(
                         generator = gen::generate, style = style,
                         persona = PersonaStore.get(this), kb = KnowledgeBase.get(this),
                         emoji = UxSettings.emojiEnabled(this),
                     )
                 }
+            // create 返回 null（模型加载失败）时继续尝试云端；日志保留诊断信号。
+            Log.w(TAG_IME, "cloud: onDevice load failed, cloudReady=$cloudReady")
         }
-        if (!GeneratorSettings.isCloudReady(config)) return null
+        if (!cloudReady) {
+            Log.i(TAG_IME, "cloud: onDeviceReady=$onDeviceReady cloudReady=false backend=stub")
+            return null
+        }
+        Log.i(TAG_IME, "cloud: onDeviceReady=$onDeviceReady cloudReady=true backend=cloud model=${config.model}")
         val generator = CloudLlmGenerator(config.baseUrl, config.apiKey, config.model)
         return ReplyPipeline(
             generator = generator::generate, style = style,

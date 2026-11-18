@@ -86,6 +86,14 @@ class NotifyCaptureService : NotificationListenerService() {
             fallback.copy(notice = e.userMessage).also {
                 Log.w(TAG, "云端生成降级 code=${e.code}: ${e.message}")
             }
+        } catch (e: Exception) {
+            // T06062：通知链路同样不能让非 CloudLlmException 杀死生成线程。
+            Log.e(TAG, "通知生成异常: ${e.javaClass.simpleName}: ${e.message}", e)
+            stubPipeline(style).handle(
+                n, past.toList(),
+                opts = ReplyOptions(manual = false, tone = tone,
+                    scenario = scenario, purpose = purpose, favorites = favorites),
+            ).copy(notice = "生成异常，已降级为本地模板")
         }
 
         past.add(n)
