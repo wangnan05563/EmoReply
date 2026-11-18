@@ -28,3 +28,19 @@ I OcrSelfTest: elapsedMs=12796
 - 复测备注：重建 APK 后曾在宿主 Gradle 构建/Defender 扫描并发时出现 detInf 5.9s、recInf 5.0–6.0s、
   总 10–12.5s 的污染数据；该组数据不作为性能证据。复测前需保证宿主无构建并发，并将模拟器
   qemu 进程设为 High 优先级。
+
+## 最近一次复测（同一 APK，llama-server 已停止）
+
+```
+I PaddleOCR: loaded tiny cold=2023ms
+I OcrSelfTest: round=0 lines=4 detShape=1x3x640x448 detPre=145 detInf=5558 detPost=194 recPre=45 recInf=4709 recPost=47 pipe=154 detMs=5897 recMs=4801 totalMs=10852 pssKb=235872
+I OcrSelfTest: round=1 lines=4 detShape=1x3x640x448 detPre=91 detInf=5272 detPost=17 recPre=41 recInf=4738 recPost=5 pipe=76 detMs=5380 recMs=4784 totalMs=10240 pssKb=260740
+```
+
+- 功能仍正确（4 行文本、`detShape=1×3×640×448`），但 **总耗时 10.2–10.9s**，与历史干净窗口
+  的 2.6–3.5s 差距明显；det/rec inference 同时变慢（detInf 5.2–5.6s、recInf 4.7s），说明是
+  模拟器/宿主整体变慢，不是 640 配置退化。
+- 当前宿主仍有 Defender/Doubao/explorer 争抢 CPU；把 qemu 设为 High、停止 llama-server 后仍未恢复。
+  因此 **不能把 2.6–3.5s 当作当前可复现性能**，只能作为“宿主空闲窗口的历史观测”。
+- 结论：OCR 固定化与功能验证通过；**性能验收未闭环**，需在无宿主争抢的干净环境或 arm64 真机复测。
+
