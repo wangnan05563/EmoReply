@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "EmoReplyPoc"
 include(":app")
+include(":ppocr-sdk")

@@ -1,0 +1,39 @@
+{
+  "model": "Qwen2.5-1.5B-Instruct",
+  "quantization": "Q4_K_M / GGUF",
+  "variant": "opt-prompt-fewshot",
+  "samples": 24,
+  "http_ok": 24,
+  "quality": {
+    "strict_usable": 5,
+    "light_usable": 18,
+    "unusable": 6,
+    "strict_rate": 0.2083,
+    "light_rate": 0.75
+  },
+  "latency_ms": {
+    "avg": 11105.4,
+    "median": 11098.8,
+    "prompt_avg": 8322.4,
+    "prompt_min": 268.2,
+    "prompt_max": 9876.8,
+    "predicted_avg": 2718.7,
+    "predicted_min": 1420.4,
+    "predicted_max": 5506.0
+  },
+  "tokens": {
+    "prompt_avg": 48.4,
+    "prompt_max": 58,
+    "predicted_avg": 12.2
+  },
+  "memory_kb": {
+    "peak_vmhwm": 1217052,
+    "before_vmhwm": 1216728
+  },
+  "throughput": {
+    "avg_generation_tok_s": 4.13,
+    "prompt_tok_s_after_cache": 5.8
+  },
+  "verdict": "不正式接入：严格可用率 20.8%、平均 11.1s、峰值 1.19GB，三项均未达标",
+  "note": "第 1 条 prompt_ms 仅 268ms 是系统提示缓存命中；其余 23 条仍需处理约 48 token 的新用户上下文"
+}

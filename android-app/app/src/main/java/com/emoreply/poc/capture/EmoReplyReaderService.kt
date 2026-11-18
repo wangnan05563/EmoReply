@@ -12,10 +12,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.emoreply.poc.core.similarity
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
-import com.google.mlkit.vision.text.TextRecognizer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -38,12 +34,14 @@ class EmoReplyReaderService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
+        // T06065：PP-OCRv6-tiny 首次图优化/首帧推理较慢，服务连接后后台预热，
+        // 避免用户第一次点「读屏」时把预热耗时算进读屏链路。
+        Thread { PaddleOcrEngine.warmUp(this) }.start()
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
-        runCatching { recognizer?.close() } // T01124：释放 ML Kit 识别器
-        recognizer = null
+        PaddleOcrEngine.close()
         super.onDestroy()
     }
 
@@ -694,13 +692,9 @@ class EmoReplyReaderService : AccessibilityService() {
         private const val ALIGN_TOLERANCE_PX = 24
 
         // ===== T01124：截图 OCR 路径（微信节点树被保护时的 fallback）=====
-        // 引擎：ML Kit 中文识别 bundled 版（模型打进 APK，不依赖 GMS，国行设备可用）。
+        // T06065：固定使用内置 PP-OCRv6-tiny（ONNX Runtime + OpenCV），不再依赖 ML Kit。
         // 边界：仅在用户点击读屏时执行一次；Bitmap 仅内存处理，识别完立即 recycle，
         // 不落盘、不外传（FR-6.1/6.2 零留存）。微信对像素级截图无从反制。
-
-        @Volatile
-        private var recognizer: TextRecognizer? = null
-        private val recognizerLock = Any()
 
         private class OcrLineInfo(
             var text: String,
@@ -1230,41 +1224,27 @@ class EmoReplyReaderService : AccessibilityService() {
             return bottom
         }
 
-        /** 复用进程内识别器（bundled 模型，无需下载）。 */
-        private fun ensureRecognizer(): TextRecognizer =
-            synchronized(recognizerLock) {
-                recognizer
-                    ?: TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-                        .also { recognizer = it }
-            }
-
-        /** ML Kit 整页识别，返回行级文本+坐标（识别器自带行聚合）。 */
+        /** PP-OCRv6-tiny 整页识别，返回行级文本+坐标（Paddle 四边形转成轴对齐 bbox）。 */
         private fun ocrLines(bmp: Bitmap): List<OcrLineInfo> {
-            val rec = ensureRecognizer()
-            val latch = CountDownLatch(1)
-            val out = mutableListOf<OcrLineInfo>()
-            rec.process(InputImage.fromBitmap(bmp, 0))
-                .addOnSuccessListener { visionText ->
-                    visionText.textBlocks.forEachIndexed { bi, block ->
-                        block.lines.forEach { line ->
-                            val bb = line.boundingBox ?: return@forEach
-                            // ML Kit 的 line 可能覆盖气泡内多个视觉折行（text 含 \n），直接拼接
-                            val t = line.text.replace("\n", "").trim()
-                            if (t.isNotBlank()) {
-                                // T05729 P1-1：行级置信度贯通（此前丢弃未用）——诊断日志与
-                                // 低置信分级的数据源；分级判定口径见 py is_low_confidence
-                                out.add(OcrLineInfo(t, bb.left, bb.right, bb.top, bb.bottom, bi,
-                                    line.confidence))
-                            }
-                        }
-                    }
-                }
-                .addOnFailureListener { Log.e(TAG, "ocr: mlkit fail", it) }
-                .addOnCompleteListener { latch.countDown() }
-            if (!latch.await(15, TimeUnit.SECONDS)) {
-                Log.w(TAG, "ocr: mlkit 15s 内未完成，按已识别内容返回")
+            val run = PaddleOcrEngine.recognize(instance ?: return emptyList(), bmp) ?: return emptyList()
+            return run.results.mapIndexedNotNull { index, result ->
+                val text = result.text.replace("\n", "").trim()
+                if (text.isBlank()) return@mapIndexedNotNull null
+                val points = result.box.points
+                val left = points.minOf { it.x }.toInt()
+                val right = points.maxOf { it.x }.toInt()
+                val top = points.minOf { it.y }.toInt()
+                val bottom = points.maxOf { it.y }.toInt()
+                OcrLineInfo(
+                    text = text,
+                    left = left,
+                    right = right,
+                    top = top,
+                    bottom = bottom,
+                    block = index,
+                    confidence = result.confidence,
+                )
             }
-            return out
         }
     }
 }

@@ -9,15 +9,19 @@ android {
     // 本机 build-tools 仅有 34.0.0（镜像无 r35），AGP 8.7 允许使用该版本
     buildToolsVersion = "34.0.0"
 
+    // 默认出 arm64-v8a 真机包；模拟器用 -Pabi=x86_64
+    val targetAbi = (project.findProperty("targetAbi") as String?) ?: "arm64-v8a"
+
     defaultConfig {
         applicationId = "com.emoreply.poc"
         minSdk = 26
         targetSdk = 35
-        versionCode = 251201
+        versionCode = 251302
         versionName = "0.1.0-poc"
-        // T01124：截图 OCR POC 仅 arm64 真机（三星 S 系列），控制 .so 体积
+        // T01124：截图 OCR POC 仅 arm64 真机（三星 S 系列），控制 .so 体积；
+        // T06065 起支持 -Pabi=x86_64 出模拟器包。
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += listOf(targetAbi)
         }
     }
 
@@ -71,10 +75,10 @@ dependencies {
     implementation("androidx.appcompat:appcompat:${property("depAppcompatVersion")}")
     // T01088：Material3 组件体系（卡片 / TextInputLayout / Snackbar / MaterialSwitch / 对话框）
     implementation("com.google.android.material:material:${property("depMaterialVersion")}")
-    // T01124：微信截图读屏 POC——端侧 OCR。
-    // 注：tess-two（阿里云有包）在 Android 15 native 崩溃（旧 NDK 链接，FORTIFY mutex abort，真机实测）；
-    // tesseract4android 未同步阿里云镜像。ML Kit bundled 版模型打进 APK、不依赖 GMS（国行可用）。
-    implementation("com.google.mlkit:text-recognition-chinese:${property("depMlkitTextChineseVersion")}")
+    // T01124：微信截图读屏 POC——端侧 OCR 已切换为内置 PP-OCRv6-tiny（T06065）。
+    // ML Kit 依赖已移除，避免两套 OCR 资产同时进包。
+    implementation(project(":ppocr-sdk"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // T01243 FR-8.1：端侧离线 LLM（MediaPipe LlmInference）。0.10.35 完整版 AAR 自带
     // arm64 .so（我们的 ndk abiFilters 目标），模型 .task 不打包、首次下载，故体积可控。
     implementation("com.google.mediapipe:tasks-genai:${property("depMediapipeGenaiVersion")}")

@@ -1,0 +1,44 @@
+{
+ "qwen2.5-1.5b-q4_k_m": {
+  "strict_usable": 7,
+  "strict_usable_rate": 0.2917,
+  "lenient_usable": 19,
+  "lenient_usable_rate": 0.7917,
+  "unusable": 5,
+  "avg_elapsed_ms": 8582.0,
+  "median_elapsed_ms": 7998.1,
+  "p90_elapsed_ms": 11302.0,
+  "avg_predicted_per_second": 5.64,
+  "peak_vmhwm_mb": 1163.5,
+  "peak_vmhwm_kb": 1191404,
+  "model_file_mb": 1065.6
+ },
+ "qwen2.5-0.5b-q4_k_m": {
+  "strict_usable": 0,
+  "strict_usable_rate": 0.0,
+  "lenient_usable": 6,
+  "lenient_usable_rate": 0.25,
+  "unusable": 18,
+  "avg_elapsed_ms": 4387.5,
+  "median_elapsed_ms": 3937.6,
+  "p90_elapsed_ms": 5062.3,
+  "avg_predicted_per_second": 12.0,
+  "peak_vmhwm_mb": 544.8,
+  "peak_vmhwm_kb": 557836,
+  "model_file_mb": 468.6
+ },
+ "gemma-3-270m-q8_0": {
+  "strict_usable": 0,
+  "strict_usable_rate": 0.0,
+  "lenient_usable": 4,
+  "lenient_usable_rate": 0.1667,
+  "unusable": 20,
+  "avg_elapsed_ms": 1536.1,
+  "median_elapsed_ms": 1604.5,
+  "p90_elapsed_ms": 1879.2,
+  "avg_predicted_per_second": 31.69,
+  "peak_vmhwm_mb": 399.6,
+  "peak_vmhwm_kb": 409140,
+  "model_file_mb": 278.0
+ }
+}
