@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EmoReply 设置 · One UI 7 设计稿</title>
+<style>
+:root{
+  --bg:#F7F8FA;--surface:#FFFFFF;--surface-2:#F1F3F5;--text:#101114;--text-2:#6B7280;
+  --divider:rgba(0,0,0,.08);--primary:#2F6BFF;--primary-soft:rgba(47,107,255,.10);
+  --success:#1F9D55;--warning:#B7791F;--danger:#C53030;--shadow:0 2px 12px rgba(16,24,40,.05);
+  --card-radius:24px;--input-radius:16px;--row-h:56px;
+}
+[data-theme="dark"]{
+  --bg:#121212;--surface:#1E1E1E;--surface-2:#2A2A2A;--text:#F2F3F5;--text-2:#A1A1AA;
+  --divider:rgba(255,255,255,.10);--primary:#7AA2FF;--primary-soft:rgba(122,162,255,.14);
+  --success:#4ADE80;--warning:#FBBF24;--danger:#F87171;--shadow:0 2px 12px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#E9EDF2;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px 16px}
+.phone{width:min(100%,390px);height:min(844px,100vh);background:var(--bg);border-radius:38px;box-shadow:0 24px 70px rgba(16,24,40,.22);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.statusbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;color:var(--text-2);flex:0 0 auto}
+.statusbar .dots{letter-spacing:3px}
+.appbar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:0 0 auto;background:var(--bg);position:relative;z-index:2}
+.appbar .back{width:40px;height:40px;border:0;background:transparent;color:var(--text);border-radius:14px;display:grid;place-items:center;cursor:pointer}
+.appbar .back:active{background:var(--surface-2)}
+.appbar h1{font-size:22px;font-weight:650;letter-spacing:-.02em;margin:0;flex:1}
+.appbar .theme{width:40px;height:40px;border:0;border-radius:14px;background:transparent;color:var(--text-2);cursor:pointer;display:grid;place-items:center}
+.appbar .theme:active{background:var(--surface-2)}
+.content{flex:1;overflow-y:auto;padding:0 16px 28px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.section-label{font-size:13px;font-weight:500;color:var(--text-2);margin:20px 4px 8px;letter-spacing:.01em}
+.card{background:var(--surface);border-radius:var(--card-radius);box-shadow:var(--shadow);overflow:hidden}
+.status-card{padding:16px 18px;display:flex;gap:12px;align-items:flex-start}
+.status-dot{width:10px;height:10px;border-radius:50%;background:var(--success);margin-top:5px;flex:0 0 auto;box-shadow:0 0 0 4px color-mix(in srgb,var(--success) 12%,transparent)}
+.status-card h2{font-size:16px;font-weight:600;margin:0 0 4px}
+.status-card p{font-size:13px;color:var(--text-2);line-height:1.45;margin:0}
+.status-card .backend{display:inline-flex;margin-top:8px;padding:4px 9px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:600}
+.row{min-height:var(--row-h);display:flex;align-items:center;gap:12px;padding:10px 14px 10px 16px;background:var(--surface);border:0;width:100%;text-align:left;color:var(--text);cursor:pointer}
+.row + .row{box-shadow:inset 0 1px 0 var(--divider)}
+.row:active{background:var(--surface-2)}
+.row .icon{width:36px;height:36px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;flex:0 0 auto;color:var(--primary)}
+.row .icon svg{width:20px;height:20px;stroke-width:1.7}
+.row .txt{min-width:0;flex:1}
+.row .title{font-size:16px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{font-size:13px;color:var(--text-2);line-height:1.35;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .trail{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.chip{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--surface-2);color:var(--text-2);white-space:nowrap}
+.chip.ok{color:var(--success);background:color-mix(in srgb,var(--success) 12%,transparent)}
+.chip.warn{color:var(--warning);background:color-mix(in srgb,var(--warning) 12%,transparent)}
+.chip.err{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.chev{width:16px;height:16px;color:var(--text-2);stroke-width:1.6}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 4px 8px}
+.section-head span{font-size:13px;font-weight:500;color:var(--text-2)}
+.section-head a{font-size:13px;color:var(--primary);text-decoration:none;font-weight:600}
+.form-card{padding:4px 0}
+.field{padding:12px 16px}
+.field label{display:block;font-size:13px;color:var(--text-2);margin:0 0 6px}
+.input{width:100%;border:1px solid var(--divider);background:var(--surface-2);color:var(--text);border-radius:var(--input-radius);padding:12px 14px;font-size:15px;outline:none;font-family:inherit}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--surface)}
+.hint{font-size:12px;color:var(--text-2);margin-top:6px;line-height:1.4}
+.actions{display:flex;gap:10px;padding:8px 16px 14px}
+.btn{border:0;border-radius:16px;padding:12px 14px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;flex:1}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.secondary{background:transparent;color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 38%,transparent)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;min-height:56px}
+.switch-row + .switch-row{box-shadow:inset 0 1px 0 var(--divider)}
+.switch-row .txt{min-width:0}
+.switch-row .title{font-size:16px;font-weight:500}
+.switch-row .sub{font-size:13px;color:var(--text-2);margin-top:3px;line-height:1.35}
+.switch{width:48px;height:28px;border-radius:999px;background:var(--surface-2);position:relative;flex:0 0 auto;transition:background .2s;border:0;cursor:pointer}
+.switch:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.switch.on{background:var(--primary)}
+.switch.on:after{transform:translateX(20px)}
+.switch:disabled{opacity:.45;cursor:not-allowed}
+.slider-wrap{padding:14px 16px 6px}
+.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:10px}
+.slider-top b{font-size:14px;color:var(--primary);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--primary);height:28px}
+.segmented{display:flex;background:var(--surface-2);border-radius:14px;padding:3px;gap:2px}
+.segmented button{flex:1;border:0;background:transparent;color:var(--text-2);padding:9px 4px;border-radius:11px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+.segmented button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.segmented button:disabled{opacity:.35}
+.select-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:12px}
+.select-row + .select-row{box-shadow:inset 0 1px 0 var(--divider)}
+.select-row .title{font-size:16px;font-weight:500}
+.select-row select{border:1px solid var(--divider);background:var(--surface-2);color:var(--text);border-radius:12px;padding:8px 10px;font-size:14px;font-family:inherit;max-width:150px}
+.info-row{display:flex;justify-content:space-between;gap:12px;padding:13px 16px;font-size:14px;color:var(--text-2)}
+.info-row + .info-row{box-shadow:inset 0 1px 0 var(--divider)}
+.info-row b{color:var(--text);font-weight:500;text-align:right}
+.danger-card{border:1px solid color-mix(in srgb,var(--danger) 35%,transparent);border-radius:var(--card-radius);overflow:hidden;background:color-mix(in srgb,var(--danger) 5%,var(--surface))}
+.danger-card .row{background:transparent;color:var(--danger)}
+.danger-card .row .sub{color:color-mix(in srgb,var(--danger) 75%,var(--text-2))}
+.danger-card .icon{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+.progress{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:10px 16px 0}
+.progress span{display:block;height:100%;width:62%;background:var(--primary);border-radius:999px}
+.error-line{color:var(--danger);font-size:13px;padding:0 16px 12px;line-height:1.4}
+.empty{padding:36px 22px;text-align:center;color:var(--text-2);font-size:14px;line-height:1.6}
+.footer{font-size:12px;color:var(--text-2);text-align:center;padding:16px 0 4px}
+.toast{position:absolute;left:50%;transform:translate(-50%,12px);bottom:22px;background:rgba(17,19,24,.92);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.22s;white-space:nowrap;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.view{display:none}
+.view.active{display:block}
+@media (max-width:420px){body{padding:0}.phone{width:100%;height:100vh;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="statusbar"><span>9:41</span><span class="dots">● ● ●</span></div>
+
+  <div class="appbar">
+    <button class="back" id="backBtn" aria-label="返回" style="visibility:hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="pageTitle">设置</h1>
+    <button class="theme" id="themeBtn" aria-label="切换深浅色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+  </div>
+
+  <div class="content" id="content"></div>
+  <div class="toast" id="toast">已保存</div>
+</div>
+
+<script>
+const ICONS = {
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+  keyboard:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
+  eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/>',
+  spark:'<path d="M12 3l1.8 5.2L18 10l-4.2 1.8L12 17l-1.8-5.2L6 10l4.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  sliders:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>',
+  moon:'<path d="M20 15.5A8.5 8.5 0 1 1 8.5 4 7 7 0 0 0 11.5 11.5z"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h7A9 9 0 0 0 12 3z"/><circle cx="7.5" cy="9" r="1"/><circle cx="10" cy="6.5" r="1"/><circle cx="14" cy="7" r="1"/>',
+  user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 0-2 2z"/><path d="M4 5v16"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>',
+  trash:'<path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  download:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>'
+};
+function svg(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">${ICONS[name]||ICONS.info}</svg>`}
+const chev = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5l7 7-7 7"/></svg>`;
+const state = {theme:'light', page:'home', downloaded:false, downloadPct:62, downloading:false, darkMode:'跟随系统', cloud:true, onDevice:false, compact:false, toneAuto:true};
+
+const GROUPS = [
+  {id:'connection', label:'连接与授权', icon:'shield', summary:'通知 ✓ · 输入法 ✓ · 默认 ✓', chip:'ok', chipText:'就绪'},
+  {id:'generation', label:'生成与模型', icon:'spark', summary:'云端已启用 · 端侧未下载', chip:'ok', chipText:'云端'},
+  {id:'appearance', label:'外观与交互', icon:'palette', summary:'跟随系统 · 默认蓝 · 触觉中', chip:'', chipText:''},
+  {id:'data', label:'数据与隐私', icon:'user', summary:'人设 3 项 · 知识库 12 条 · 采纳 68%', chip:'', chipText:''},
+  {id:'about', label:'关于与更新', icon:'info', summary:'EmoReply 20261118-001', chip:'', chipText:''}
+];
+
+function row({icon,title,sub,trail='',href='',onclick='',cls=''}) {
+  const tag = href || onclick ? 'button' : 'div';
+  return `<${tag} class="row ${cls}" ${href?`data-nav="${href}"`:''} ${onclick?`onclick="${onclick}"`:''}>
+    <div class="icon">${svg(icon)}</div>
+    <div class="txt"><div class="title">${title}</div><div class="sub">${sub}</div></div>
+    <div class="trail">${trail}${href?'<span class="chev">'+chev+'</span>':''}</div>
+  </${tag}>`;
+}
+function groupCard(rows){return `<div class="card">${rows.join('')}</div>`}
+function chip(text,cls=''){return `<span class="chip ${cls}">${text}</span>`}
+function switchRow(title,sub,on,id,disabled=false){
+  return `<div class="switch-row"><div class="txt"><div class="title">${title}</div><div class="sub">${sub}</div></div>
+  <button class="switch ${on?'on':''}" id="${id}" ${disabled?'disabled':''} onclick="toggle('${id}')" aria-label="${title}"></button></div>`;
+}
+
+function renderHome(){
+  const status = `<div class="card status-card"><div class="status-dot"></div><div>
+    <h2>连接就绪</h2><p>通知监听 ✓ · 输入法已启用 ✓ · 默认输入法 ✓ · 读屏服务 ✓</p>
+    <span class="backend">当前后端：云端 · deepseek-chat</span></div></div>`;
+  const groups = GROUPS.map(g=>`<div class="section-head"><span>${g.label}</span>${g.id==='generation'?'<a href="#generation" data-nav="generation">管理</a>':''}</div>${groupCard([
+    row({icon:g.icon,title:g.label,sub:g.summary,trail:g.chipText?chip(g.chipText,g.chip):'',href:g.id})
+  ])}`).join('');
+  const danger = `<div class="section-head"><span>危险区</span></div>
+    <div class="danger-card">${row({icon:'trash',title:'清除全部本地数据',sub:'API Key、反馈、人设、知识库、缓存；不可恢复',trail:'',onclick:"toast('需二次确认')"})}</div>`;
+  return status + groups + danger + `<div class="footer">EmoReply · Settings concept · One UI 7</div>`;
+}
+
+function renderConnection(){
+  return `<div class="section-head"><span>系统权限与服务</span></div>${groupCard([
+    row({icon:'bell',title:'通知使用权',sub:'用于接收微信/钉钉等通知并生成候选',trail:chip('已授权','ok'),href:'',onclick:"toast('跳转系统通知设置')"}),
+    row({icon:'keyboard',title:'启用 EmoReply 输入法',sub:'在系统输入法列表中启用',trail:chip('已启用','ok'),onclick:"toast('跳转输入法设置')"}),
+    row({icon:'keyboard',title:'默认输入法',sub:'当前已设为默认',trail:chip('已设置','ok'),onclick:"toast('打开输入法选择器')"}),
+    row({icon:'eye',title:'读屏服务',sub:'无障碍服务，仅点击读屏时读取当前聊天窗',trail:chip('已开启','ok'),onclick:"toast('跳转无障碍设置')"})
+  ])}<div class="section-head"><span>读屏范围</span></div>
+  <div class="card"><div class="field"><div class="segmented" id="screensSeg">
+    <button onclick="seg('screensSeg',0)">1 屏</button><button class="on" onclick="seg('screensSeg',1)">2 屏</button><button onclick="seg('screensSeg',2)">3 屏</button>
+  </div><div class="hint">屏数越大上下文越全，读屏耗时也越长；默认 1 屏。</div></div></div>
+  <div class="actions"><button class="btn secondary" onclick="toast('已重新检测')">重新检测</button></div>`;
+}
+
+function renderGeneration(){
+  const cloud = `<div class="section-head"><span>云端 LLM</span></div><div class="card form-card">
+    ${switchRow('启用云端生成','关闭时使用端侧或本地模板',state.cloud,'cloudSwitch')}
+    <div class="field"><label>接口地址</label><input class="input" value="https://api.deepseek.com/v1"><div class="hint">OpenAI 兼容接口，末尾无需 /chat/completions</div></div>
+    <div class="field"><label>模型名</label><input class="input" value="deepseek-chat"></div>
+    <div class="field"><label>API Key</label><input class="input" type="password" value="sk-••••••••••••••••"><div class="hint">仅保存在本机应用私有目录，不上传、不入仓库。</div></div>
+    <div class="actions"><button class="btn secondary" onclick="toast('连接成功 · 320ms')">测试连接</button><button class="btn primary" onclick="toast('已保存')">保存</button></div>
+    <div class="error-line" style="display:none"></div>
+  </div>`;
+  const onDevice = `<div class="section-head"><span>端侧 LLM</span></div><div class="card form-card">
+    ${switchRow('启用端侧模型','离线可用；当前未下载模型',state.onDevice,'onDeviceSwitch')}
+    <div class="info-row"><span>模型状态</span><b>${state.downloaded?'已下载 · 0.3GB':'未下载 · 约 0.3GB'}</b></div>
+    <div class="info-row"><span>当前后端</span><b>${state.onDevice?'端侧优先':'云端'}</b></div>
+    <div class="progress"><span style="width:${state.downloaded?100:state.downloadPct}%"></span></div>
+    <div class="hint" style="padding:4px 16px 12px">${state.downloaded?'模型已校验，可直接使用。':'下载支持断点续传、SHA256 校验与前台进度。'}</div>
+    <div class="actions"><button class="btn primary" onclick="download()">${state.downloaded?'重新下载':'下载模型'}</button><button class="btn secondary" onclick="toast('打开模型来源页')">来源页</button></div>
+    <div class="select-row"><span class="title">模型路径（高级）</span><span class="chip">折叠</span></div>
+  </div>`;
+  const prefs = `<div class="section-head"><span>回复偏好</span></div><div class="card form-card">
+    <div class="select-row"><span class="title">回复风格</span><select><option>亲切</option><option>正式</option><option>简短</option><option>幽默</option></select></div>
+    <div class="slider-wrap"><div class="slider-top"><span>语气强度</span><b>50</b></div><input type="range" min="0" max="100" value="50" oninput="this.previousElementSibling.querySelector('b').textContent=this.value"></div>
+    ${switchRow('按关系自动调节语气','上级克制、好友活泼',state.toneAuto,'toneAutoSwitch')}
+    ${switchRow('多风格并行候选','一次给出克制/中性/活泼各一条',false,'multiSwitch')}
+    ${switchRow('低分场景自动降档','按采纳率学习，样本不足不生效',false,'adaptSwitch')}
+    ${switchRow('候选回复带表情','关闭则提示词不提、输出侧剥除',true,'emojiSwitch')}
+    <div class="field"><label>三维筛选（默认继承上次）</label><div style="display:grid;gap:8px"><select class="input"><option>关系：自动</option><option>上级</option><option>好友</option></select><select class="input"><option>场景：自动</option><option>工作</option><option>社交</option></select><select class="input"><option>目的：自动</option><option>推进</option><option>婉拒</option></select></div></div>
+  </div>`;
+  return cloud + onDevice + prefs;
+}
+
+function renderAppearance(){
+  return `<div class="section-head"><span>主题</span></div><div class="card form-card">
+    <div class="field"><label>深色模式</label><div class="segmented" id="darkSeg"><button onclick="seg('darkSeg',0)">跟随系统</button><button class="on" onclick="seg('darkSeg',1)">浅色</button><button onclick="seg('darkSeg',2)">深色</button></div></div>
+    ${switchRow('AMOLED 纯黑','深色下背景纯黑不发灰',false,'amoledSwitch')}
+    <div class="select-row"><span class="title">主题预设</span><select><option>默认蓝</option><option>青绿</option><option>暖橙</option></select></div>
+    ${switchRow('动态取色','Android 12+ 跟随壁纸，低版本回落默认',true,'dynamicSwitch')}
+  </div><div class="section-head"><span>交互</span></div><div class="card form-card">
+    ${switchRow('触觉反馈','点选候选/按钮时轻微震动',true,'hapticSwitch')}
+    <div class="field"><label>触觉强度</label><div class="segmented" id="hapticSeg"><button onclick="seg('hapticSeg',0)">轻</button><button class="on" onclick="seg('hapticSeg',1)">中</button><button onclick="seg('hapticSeg',2)">强</button></div></div>
+    ${switchRow('精简模式','IME 隐藏消息内容框与汇总提示框',state.compact,'compactSwitch')}
+  </div>`;
+}
+
+function renderData(){
+  return `<div class="section-head"><span>人设与关系</span></div>${groupCard([
+    row({icon:'user',title:'人设',sub:'自称、禁语；加密存储于本机',trail:chip('3 项'),href:'persona'}),
+    row({icon:'user',title:'联系人关系',sub:'按联系人标注关系与语气',trail:chip('12 人'),href:'persona'})
+  ])}<div class="section-head"><span>知识库</span></div>${groupCard([
+    row({icon:'book',title:'RAG 知识库',sub:'按相关性自动引用，最多 3 条',trail:chip('12 条'),href:'persona'})
+  ])}<div class="section-head"><span>反馈</span></div>${groupCard([
+    row({icon:'chart',title:'反馈统计',sub:'仅本机计数，不含正文',trail:chip('采纳 68%'),href:''})
+  ])}<div class="section-head"><span>危险区</span></div><div class="danger-card">${row({icon:'trash',title:'清除全部本地数据',sub:'API Key、反馈、待回复、人设、知识库、模板',onclick:"toast('需二次确认')"})}</div>`;
+}
+
+function renderAbout(){
+  return `<div class="section-head"><span>应用信息</span></div>${groupCard([
+    row({icon:'info',title:'EmoReply',sub:'高情商聊天回复助手',trail:chip('20261118-001')}),
+    row({icon:'info',title:'内置仓库',sub:'GitHub Releases',trail:chip('已连接','ok')})
+  ])}<div class="section-head"><span>更新</span></div><div class="card form-card">
+    <div class="info-row"><span>当前版本</span><b>20261118-001</b></div>
+    <div class="info-row"><span>最新版本</span><b>已是最新</b></div>
+    <div class="actions"><button class="btn secondary" onclick="toast('正在检查更新…')">检查更新</button><button class="btn primary" disabled>立即更新</button></div>
+  </div><div class="footer">EmoReply · 设置设计稿</div>`;
+}
+
+function renderPersona(){
+  return `<div class="section-head"><span>人设</span></div><div class="card form-card">
+    <div class="field"><label>自称</label><input class="input" value="小王"><div class="hint">用于生成语气，如「小王」。</div></div>
+    <div class="field"><label>禁语（逗号分隔）</label><input class="input" value="宝贝，亲爱的"><div class="hint">候选出现即拦截。</div></div>
+    <div class="actions"><button class="btn primary" onclick="toast('人设已保存')">保存人设</button></div>
+  </div><div class="section-head"><span>联系人关系</span></div><div class="card form-card">
+    <div class="field"><label>联系人备注名/群名</label><input class="input" placeholder="例如：李总 / 产品群"></div>
+    <div class="select-row"><span class="title">关系</span><select><option>上级</option><option>同事</option><option>好友</option><option>家人</option><option>陌生</option></select></div>
+    <div class="actions"><button class="btn primary" onclick="toast('联系人关系已保存')">保存关系</button></div>
+  </div><div class="section-head"><span>知识库</span></div><div class="card form-card">
+    <div class="field"><label>分类</label><select class="input"><option>通用</option><option>工作</option><option>社交</option></select></div>
+    <div class="field"><label>联系人（可留空）</label><input class="input" placeholder="仅关系话术需要"></div>
+    <div class="field"><label>知识内容</label><textarea class="input" rows="3" placeholder="例如：给老板发生日祝福，语气正式一点"></textarea></div>
+    <div class="actions"><button class="btn primary" onclick="toast('知识条目已保存')">保存知识条目</button></div>
+    <div class="info-row"><span>知识条目</span><b>12 条</b></div>
+  </div>`;
+}
+
+const PAGES = {home:renderHome, connection:renderConnection, generation:renderGeneration, appearance:renderAppearance, data:renderData, about:renderAbout, persona:renderPersona};
+const TITLES = {home:'设置',connection:'连接与授权',generation:'生成与模型',appearance:'外观与交互',data:'数据与隐私',about:'关于与更新',persona:'人设与关系'};
+
+function render(){
+  const page = state.page;
+  document.getElementById('pageTitle').textContent = TITLES[page] || '设置';
+  document.getElementById('backBtn').style.visibility = page==='home' ? 'hidden' : 'visible';
+  document.getElementById('content').innerHTML = `<div class="view active">${PAGES[page]()}</div>`;
+  bindDynamic();
+}
+function bindDynamic(){
+  document.querySelectorAll('[data-nav]').forEach(el=>el.addEventListener('click',()=>{state.page=el.dataset.nav;render();document.getElementById('content').scrollTop=0;}));
+}
+function goBack(){ if(state.page==='persona'||state.page==='connection'||state.page==='generation'||state.page==='appearance'||state.page==='data'||state.page==='about'){state.page='home';} else {state.page='data';} render(); }
+document.getElementById('backBtn').addEventListener('click',goBack);
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  state.theme = state.theme==='light'?'dark':'light';
+  document.getElementById('phone').setAttribute('data-theme',state.theme);
+});
+function toggle(id){
+  const el=document.getElementById(id); if(!el||el.disabled) return;
+  if(id==='cloudSwitch'){state.cloud=!state.cloud;el.classList.toggle('on',state.cloud);return}
+  if(id==='onDeviceSwitch'){state.onDevice=!state.onDevice;el.classList.toggle('on',state.onDevice);toast(state.onDevice?'已启用端侧优先':'已切换为云端优先');return}
+  if(id==='toneAutoSwitch'){state.toneAuto=!state.toneAuto;el.classList.toggle('on',state.toneAuto);return}
+  el.classList.toggle('on');
+  toast('已保存');
+}
+function seg(id,idx){
+  const box=document.getElementById(id); if(!box) return;
+  box.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===idx));
+  toast('已保存');
+}
+function download(){
+  if(state.downloaded){toast('已重新校验模型');return}
+  state.downloading=true; state.downloadPct=0; toast('已开始下载（前台服务）');
+  const timer=setInterval(()=>{
+    state.downloadPct=Math.min(100,state.downloadPct+4);
+    const bar=document.querySelector('.progress span');
+    if(bar) bar.style.width=state.downloadPct+'%';
+    if(state.downloadPct>=100){clearInterval(timer);state.downloading=false;state.downloaded=true;toast('下载完成，SHA256 校验通过');render()}
+  },450);
+}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+render();
+</script>
+</body>
+</html>
