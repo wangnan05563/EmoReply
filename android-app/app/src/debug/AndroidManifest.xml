@@ -6,5 +6,9 @@
         <activity
             android:name=".DebugOcrActivity"
             android:exported="true" />
+        <!-- 仅 debug：批量 OCR 评测入口，读取外部 ocr-samples 目录，release 不包含 -->
+        <activity
+            android:name=".DebugOcrBatchActivity"
+            android:exported="true" />
     </application>
 </manifest>
