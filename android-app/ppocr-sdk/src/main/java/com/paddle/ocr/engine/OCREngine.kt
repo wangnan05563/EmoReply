@@ -25,6 +25,27 @@ import com.paddle.ocr.postprocess.BoxSorter
 import com.paddle.ocr.postprocess.QuadTextCrop
 import com.paddle.ocr.util.BitmapUtils
 
+/**
+ * MNN 是 T06087 的实验后端，源码在 debug 源集、模型由本地下载/转换；主源码不能直接引用它，
+ * 否则 release 变体缺少 debug 的 MnnSessionManager 时会编译失败。
+ * 这里按类名反射加载：MNN 类存在时走 MNN，不存在时明确报错，默认 ort 路径不受影响。
+ */
+private fun createSessionManager(
+    context: Context,
+    engineConfig: EngineConfig,
+    useMnn: Boolean,
+): OcrSessionManager {
+    if (!useMnn) return ORTSessionManager(context, engineConfig)
+    return try {
+        val clazz = Class.forName("com.paddle.ocr.engine.MnnSessionManager")
+        val ctor = clazz.getDeclaredConstructor(Context::class.java, EngineConfig::class.java)
+        ctor.isAccessible = true
+        ctor.newInstance(context, engineConfig) as OcrSessionManager
+    } catch (t: Throwable) {
+        throw OCRError.ModelLoadFailed("MNN backend", t)
+    }
+}
+
 class OCREngine(
     context: Context,
     private val config: PaddleOCRConfig,
@@ -33,22 +54,44 @@ class OCREngine(
     recModelAsset: String = "models/rec/inference.onnx",
     recConfigAsset: String = "models/rec/inference.yml",
 ) {
-    private val ortManager = ORTSessionManager(context, engineConfig)
+    private val useMnn = engineConfig.backend.equals("mnn", ignoreCase = true)
+    private val sessionManager: OcrSessionManager = createSessionManager(context, engineConfig, useMnn)
+    private val effectiveDetModelAsset = if (useMnn && detModelAsset == "models/det/inference.onnx") {
+        "models/mnn/det-fp16.mnn"
+    } else {
+        detModelAsset
+    }
+    private val effectiveRecModelAsset = if (useMnn && recModelAsset == "models/rec/inference.onnx") {
+        "models/mnn/rec-fp16.mnn"
+    } else {
+        recModelAsset
+    }
     private val detectionEngine: DetectionEngine
     private val recognitionEngine: RecognitionEngine
-    val coldLoadTimeMs: Long get() = ortManager.coldLoadTimeMs
+    val coldLoadTimeMs: Long get() = sessionManager.coldLoadTimeMs
 
     init {
+        // MNN 只接受 .mnn 模型；六参数 create() 允许调用方传自定义 .onnx 路径，
+        // 若 backend=mnn 且路径仍为 .onnx，MNN 会按 ONNX 字节加载并报 native load failed。
+        if (useMnn && (effectiveDetModelAsset.endsWith(".onnx") || effectiveRecModelAsset.endsWith(".onnx"))) {
+            sessionManager.release()
+            throw OCRError.ModelLoadFailed(
+                "MNN backend with .onnx model path",
+                IllegalArgumentException(
+                    "backend=mnn requires .mnn models, got det=$effectiveDetModelAsset rec=$effectiveRecModelAsset",
+                ),
+            )
+        }
         val configured = try {
-            ortManager.loadModels(detModelAsset, recModelAsset)
+            sessionManager.loadModels(effectiveDetModelAsset, effectiveRecModelAsset)
             val recModelConfig = ModelConfig.parse(context, recConfigAsset)
             recModelConfig
         } catch (t: Throwable) {
-            ortManager.release()
+            sessionManager.release()
             throw t
         }
-        detectionEngine = DetectionEngine(ortManager, config)
-        recognitionEngine = RecognitionEngine(ortManager, configured.characterList)
+        detectionEngine = DetectionEngine(sessionManager, config)
+        recognitionEngine = RecognitionEngine(sessionManager, configured.characterList)
     }
 
     fun run(bitmap: Bitmap): OCREngineResult {
@@ -90,7 +133,7 @@ class OCREngine(
                 detInferenceMs = detResult.inferenceMs,
                 detPostprocessMs = detResult.postprocessMs,
                 detInputShape = detResult.inputShape,
-                coldLoadTimeMs = ortManager.coldLoadTimeMs,
+                coldLoadTimeMs = sessionManager.coldLoadTimeMs,
             )
         }
 
@@ -171,7 +214,7 @@ class OCREngine(
             recInferenceMs = totalRecInfMs,
             recPostprocessMs = totalRecPostMs,
             pipelineOverheadMs = pipelineOverhead,
-            coldLoadTimeMs = ortManager.coldLoadTimeMs,
+            coldLoadTimeMs = sessionManager.coldLoadTimeMs,
             detInputShape = detResult.inputShape,
             recInputShapes = recInputShapes,
             perLineRecMs = perLineRecMs,
@@ -179,6 +222,6 @@ class OCREngine(
     }
 
     fun release() {
-        ortManager.release()
+        sessionManager.release()
     }
 }

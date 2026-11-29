@@ -19,7 +19,7 @@ import com.paddle.ocr.preprocess.RecPreprocessor
 import org.opencv.core.Mat
 
 class RecognitionEngine(
-    private val ortManager: ORTSessionManager,
+    private val sessionManager: OcrSessionManager,
     private val characterList: List<String>,
 ) {
     data class RecognitionResult(
@@ -39,7 +39,7 @@ class RecognitionEngine(
 
         // Inference
         val infStart = System.currentTimeMillis()
-        val (outputData, outputShape) = ortManager.runRecognition(preResult.tensorData, preResult.shape)
+        val (outputData, outputShape) = sessionManager.runRecognition(preResult.tensorData, preResult.shape)
         val inferenceMs = System.currentTimeMillis() - infStart
 
         // Postprocess (CTC decode)

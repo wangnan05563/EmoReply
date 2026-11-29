@@ -40,7 +40,26 @@ data class UxTheme(
     val iconActive: Int,
     val chipBg: Int,
     val chipFg: Int,
+    // PRD TH-01：在原有 9 个运行时字段之上补齐语义令牌，保持旧字段兼容。
+    val surfaceVariant: Int,
+    val onAccent: Int,
+    val border: Int,
+    val success: Int,
+    val warning: Int,
+    val danger: Int,
+    val focus: Int,
 ) {
+    /** 语义别名：surface = cardBg，便于新组件按令牌名取色。 */
+    val surface: Int get() = cardBg
+
+    /**
+     * TH-02：强调色作为小字号文字色时的可读版本。
+     *
+     * accent 本身保留 seed（用于填充底/描边等），文字必须按 surfaceVariant 对比度
+     * 至少 4.5:1 重新推导；否则暖橙、青绿、Nord 等浅 seed 在浅色主题上不可读。
+     */
+    val accentText: Int get() = ensureContrast(accent, surfaceVariant, 4.5)
+
     companion object {
         /** 亮色主文本/图标色（T01122/T01128 既有配色，light() 内多处共用）。 */
         private val LIGHT_TEXT = Color.parseColor("#374151")
@@ -59,6 +78,13 @@ data class UxTheme(
             iconActive = DEFAULT_ACCENT,
             chipBg = Color.parseColor("#E5E7EB"),
             chipFg = LIGHT_TEXT,
+            surfaceVariant = Color.parseColor("#EEF1F6"),
+            onAccent = Color.WHITE,
+            border = Color.parseColor("#D1D5DB"),
+            success = Color.parseColor("#3B6D11"),
+            warning = Color.parseColor("#854F0B"),
+            danger = Color.parseColor("#A32D2D"),
+            focus = Color.parseColor("#1D4ED8"),
         )
 
         /** 暗色：底不发灰；AMOLED 档位下背景与卡片取纯黑/近黑。 */
@@ -72,6 +98,13 @@ data class UxTheme(
             iconActive = Color.parseColor("#7DA2FF"),
             chipBg = Color.parseColor(if (amoled) "#111827" else "#1F2937"),
             chipFg = Color.parseColor("#D1D5DB"),
+            surfaceVariant = Color.parseColor(if (amoled) "#111827" else "#232A35"),
+            onAccent = Color.parseColor("#0B1220"),
+            border = Color.parseColor("#2C3444"),
+            success = Color.parseColor("#34D399"),
+            warning = Color.parseColor("#FBBF24"),
+            danger = Color.parseColor("#F87171"),
+            focus = Color.parseColor("#A5C8FF"),
         )
     }
 }
@@ -97,10 +130,10 @@ fun dynamicAccent(context: Context): Int? {
  * 按当前设置取配色（暗色 + AMOLED + 主题预设 + 动态取色 + 自定义强调色）。
  *
  * 优先级：动态取色取到壁纸 seed → 用自定义强调色（单色，亮/暗共用）→ 用选中预设的
- * 强调色 seed → 默认蓝。无论哪条路径，都只在 light()/dark(amoled) 基础上覆盖
- * accent/iconActive 两个 token，其余 token（bg/cardBg/text/iconNormal/chip）保持
- * FR-9.1 原有逻辑不变。候选选中态、图标激活态、理由标签、模板条全部取 ux.accent/
- * ux.iconActive，故自定义色一处生效、三处联动（FR-10.3 验收口径）。
+ * 强调色 seed → 默认蓝。无论哪条路径，都在 light()/dark(amoled) 基础上覆盖
+ * accent/iconActive，并按 seed 重新计算 onAccent/focus 以保证对比度；其余 token
+ * （bg/cardBg/text/iconNormal/chip）保持 FR-9.1 原有逻辑不变。候选选中态、图标激活态、
+ * 理由标签、模板条全部取 ux.accent/ux.iconActive，故自定义色一处生效、多态联动。
  */
 /** 强调色 seed 解析：动态取色 > 自定义色 > 选中预设 > 默认蓝（四级回落，均可能为空）。 */
 private fun accentSeed(context: Context, custom: Int?): Int {
@@ -118,7 +151,69 @@ fun uxTheme(context: Context): UxTheme {
         .takeIf { it.isNotBlank() }
         ?.let { runCatching { Color.parseColor(it) }.getOrNull() }
     val seed = accentSeed(context, custom)
-    return base.copy(accent = seed, iconActive = seed)
+    // PRD TH-01：强调色可以是任意 seed；onAccent/focus 不能继续沿用固定白/蓝，
+    // 必须按 seed 实时计算对比度，否则黄/青等浅强调色上的文字与焦点环会不可读。
+    return base.copy(
+        accent = seed,
+        iconActive = ensureContrast(seed, base.bg, 3.0),
+        onAccent = readableOn(seed),
+        focus = ensureContrast(seed, base.surfaceVariant, 3.0),
+    )
+}
+
+/** WCAG 相对亮度（0.0–1.0）。 */
+private fun relativeLuminance(color: Int): Double {
+    fun channel(v: Int): Double {
+        val c = v / 255.0
+        return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(Color.red(color)) +
+        0.7152 * channel(Color.green(color)) +
+        0.0722 * channel(Color.blue(color))
+}
+
+/** WCAG 对比度（1.0–21.0）。 */
+private fun contrastRatio(a: Int, b: Int): Double {
+    val la = relativeLuminance(a)
+    val lb = relativeLuminance(b)
+    val lighter = maxOf(la, lb)
+    val darker = minOf(la, lb)
+    return (lighter + 0.05) / (darker + 0.05)
+}
+
+/** 在给定背景色上选黑/白中对比度更高的前景色。 */
+private fun readableOn(background: Int): Int =
+    if (contrastRatio(Color.BLACK, background) >= contrastRatio(Color.WHITE, background)) {
+        Color.BLACK
+    } else {
+        Color.WHITE
+    }
+
+/** 把颜色向黑/白渐变到至少满足 [minRatio]，用于焦点环等必须可见的描边色。 */
+private fun ensureContrast(color: Int, background: Int, minRatio: Double): Int {
+    if (contrastRatio(color, background) >= minRatio) return color
+    val target = if (relativeLuminance(background) > 0.5) Color.BLACK else Color.WHITE
+    var low = 0.0
+    var high = 1.0
+    repeat(12) {
+        val mid = (low + high) / 2
+        if (contrastRatio(blend(color, target, mid), background) >= minRatio) {
+            high = mid
+        } else {
+            low = mid
+        }
+    }
+    return blend(color, target, high)
+}
+
+/** 线性混合两色，[fraction]=0 返回 [from]，=1 返回 [to]。 */
+private fun blend(from: Int, to: Int, fraction: Double): Int {
+    fun channel(a: Int, b: Int) = (a + (b - a) * fraction).toInt().coerceIn(0, 255)
+    return Color.rgb(
+        channel(Color.red(from), Color.red(to)),
+        channel(Color.green(from), Color.green(to)),
+        channel(Color.blue(from), Color.blue(to)),
+    )
 }
 
 /**
@@ -138,11 +233,11 @@ fun tagRationale(rationale: String): String {
                 rationale.contains("下一步") || rationale.contains("试着") ||
                 rationale.contains("添加") || rationale.contains("记得") -> "行动建议"
             rationale.contains("边界") || rationale.contains("拒绝") ||
-                rationale.contains("不") || rationale.contains("保持") ||
-                rationale.contains("分寸") || rationale.contains("婉拒") -> "边界保持"
-            rationale.contains("幽默") || rationale.contains("轻松") ||
-                rationale.contains("调侃") || rationale.contains("化解") ||
-                rationale.contains("玩笑") -> "幽默化解"
+                rationale.contains("分寸") || rationale.contains("婉拒") ||
+                rationale.contains("保持距离") || rationale.contains("不越界") ||
+                rationale.contains("不打扰") -> "边界保持"
+            rationale.contains("幽默") || rationale.contains("调侃") ||
+                rationale.contains("玩笑") || rationale.contains("化解尴尬") -> "幽默化解"
             else -> "情感共鸣"
         }
     return tag

@@ -78,11 +78,26 @@ class CloudLlmGenerator(
                 prompt.history.forEach { append(it).append('\n') }
             }
             append("当前消息：\n").append(prompt.current)
+            // 读屏链路会把微信输入栏的占位文案误读成消息；捕获层已过滤，这里再做一层
+            // 语义约束，避免旧版/异常 OCR 把「按住 转文字」当成本轮要回复的内容。
+            append("\n\n注意：只针对「当前消息」作答，历史对话仅作背景；" +
+                "输入栏/按钮提示（如「按住 转文字」）不是聊天内容，必须忽略。")
             // FR-3.3：每条候选附一句「为什么这样回」，按「内容|理由」输出，理由缺失时省略 | 部分
             // T01082：候选各有侧重（情感共鸣 / 事实澄清 / 行动建议），且不得使用过度营销套话
             // T01126：禁 markdown 标题/格式符与「候选回复/理由」标签词——用户逐条快速点选直接注入聊天框
-            append("\n\n请给出候选回复；每条按「内容|理由」输出，理由用一句话说明情商点，可以省略。" +
-                "两个候选各有侧重：一个侧重情感共鸣，另一个侧重事实澄清或行动建议。" +
+            // T02224：提示词条数必须与 Pipeline 的 expectedCandidates 同源；开场是 3 条，普通回复是 2 条。
+            val countText = when (candidates) {
+                2 -> "两个"
+                3 -> "三个"
+                else -> "$candidates 个"
+            }
+            val focusText = when {
+                candidates <= 1 -> "候选要明确、可直接发送。"
+                candidates == 2 -> "两个候选各有侧重：一个侧重情感共鸣，另一个侧重事实澄清或行动建议。"
+                else -> "三条候选各有侧重：分别侧重情感共鸣、事实澄清和行动建议。"
+            }
+            append("\n\n请给出${countText}候选回复；每条按「内容|理由」输出，理由用一句话说明情商点，可以省略。" +
+                focusText +
                 "语气克制得体，不得使用「亲」「宝贝」等过度营销套话，不得过度承诺。" +
                 "每条候选单独一行纯文本，不要使用 markdown 标题、加粗、列表符号，" +
                 "也不要输出「候选回复」「理由」这类小节标题或前缀。")
@@ -93,7 +108,9 @@ class CloudLlmGenerator(
             put("model", model)
             put("temperature", 0.7)
             put("max_tokens", 1500)  // T01082：推理模型（reasoning_content）会占用大量 token，256 时正文为空
-            put("n", candidates)
+            // T06101：DeepSeek 兼容接口只接受 n=1；不再下发 n>1，避免 400 Invalid n value。
+            // 多条候选由提示词要求模型逐行输出，再由 expandCandidates 拆分。
+            put("n", 1)
             put(
                 "messages", JSONArray().apply {
                     put(JSONObject().put("role", "system").put("content", prompt.system))
@@ -139,7 +156,9 @@ class CloudLlmGenerator(
             in 500..599 -> "生成服务暂不可用（$code），已降级为本地模板"
             else -> "云端生成失败（$code），已降级为本地模板"
         }
-        Log.w(TAG, "LLM HTTP $code: $detail")
+        // 错误正文可能含服务端提示/请求上下文；正式包只记状态码，细节仅在可控 debug 日志级别输出。
+        Log.w(TAG, "LLM HTTP $code")
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.w(TAG, "LLM HTTP $code detail: $detail")
         return CloudLlmException(code, "HTTP $code: $detail", userMessage)
     }
 

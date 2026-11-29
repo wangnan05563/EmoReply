@@ -16,4 +16,6 @@ package com.paddle.ocr
 
 data class EngineConfig(
     val numThreads: Int = 4,
+    /** "ort"（默认）或 "mnn"；MNN 仅用于 T06087 体积/性能实验。 */
+    val backend: String = "ort",
 )

@@ -72,6 +72,9 @@ private fun splitOnLastPipe(s: String): Pair<String, String?>? {
     val idx = s.lastIndexOf('|')
     val text = s.substring(0, idx).trim()
     val rationale = s.substring(idx + 1).trim()
+        .removePrefix("理由：")
+        .removePrefix("理由:")
+        .trim()
     if (text.isNotEmpty() && rationale.isNotEmpty()) {
         // T01554：二次校验——若 rationale 看起来像候选文本（含汉字/完整句子），
         // 而 text 很短（≤3 字符），可能是分隔符位置错误，交换两者

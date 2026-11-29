@@ -3,14 +3,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// 构建产物统一落在工程外的 release 目录；必须在 android {} 之前设置，
+// 否则 getDefaultProguardFile() 仍按默认 app/build 解析，R8 找不到默认规则文件。
+layout.buildDirectory.set(rootProject.projectDir.parentFile.resolve("release/build/app"))
+
 android {
     namespace = "com.emoreply.poc"
     compileSdk = 35
     // 本机 build-tools 仅有 34.0.0（镜像无 r35），AGP 8.7 允许使用该版本
     buildToolsVersion = "34.0.0"
 
-    // 默认出 arm64-v8a 真机包；模拟器用 -Pabi=x86_64
-    val targetAbi = (project.findProperty("targetAbi") as String?) ?: "arm64-v8a"
+    // 默认出 arm64-v8a 真机包；模拟器可用 -Pabi=x86_64 或 -PtargetAbi=x86_64。
+    // 两个属性都兼容：历史脚本使用 targetAbi，早期文档使用 abi。
+    val targetAbi = (project.findProperty("targetAbi") as String?)
+        ?: (project.findProperty("abi") as String?)
+        ?: "arm64-v8a"
 
     defaultConfig {
         applicationId = "com.emoreply.poc"
@@ -28,7 +35,7 @@ android {
     buildTypes {
         release {
             // S7204：发布包必须开启 R8 压缩/混淆，避免反编译直接读出业务逻辑。
-            // ML Kit / MediaPipe 的 AAR 自带 consumer proguard 规则，额外 keep 见 proguard-rules.pro。
+            // 依赖库 JNI 规则见 proguard-rules.pro。
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -37,8 +44,7 @@ android {
         }
     }
 
-    // tasks-genai 传导依赖（guava-android / protobuf / 基类库）会带入 META-INF 资源，
-    // 不排除会在打包时因重复条目报错；LLM 引擎 .so 已由 abiFilters 收敛到 arm64-v8a。
+    // T06072：端侧 LLM 依赖已移除；保留 META-INF 去重，避免其他 AAR 传递资源在打包时冲突。
     packagingOptions {
         resources.excludes += setOf(
             "META-INF/INDEX.LIST",
@@ -66,9 +72,7 @@ android {
     // 构建产出/交付物，poc/debug 等标识保持原样）。产品 logo 图标替换见 res/ 覆盖。
 }
 
-// 构建产物统一落在工程外的 release 目录：删掉 release 即等于彻底清空构建残留，
-// 无需再逐个清理工程内的 build / .gradle / .kotlin
-layout.buildDirectory.set(rootProject.projectDir.parentFile.resolve("release/build/app"))
+// 构建产物目录已在 android {} 之前设置，避免默认 ProGuard 路径与重定向目录不一致。
 
 dependencies {
     implementation("androidx.core:core-ktx:${property("depCoreKtxVersion")}")
@@ -79,9 +83,7 @@ dependencies {
     // ML Kit 依赖已移除，避免两套 OCR 资产同时进包。
     implementation(project(":ppocr-sdk"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    // T01243 FR-8.1：端侧离线 LLM（MediaPipe LlmInference）。0.10.35 完整版 AAR 自带
-    // arm64 .so（我们的 ndk abiFilters 目标），模型 .task 不打包、首次下载，故体积可控。
-    implementation("com.google.mediapipe:tasks-genai:${property("depMediapipeGenaiVersion")}")
+    // T06072：端侧离线 LLM（MediaPipe tasks-genai）已移除，仅保留云端生成；离线 OCR 仍由 ppocr-sdk 提供。
     // T03722：首启走马灯介绍页轮播容器
     implementation("androidx.viewpager2:viewpager2:${property("depViewpager2Version")}")
 }

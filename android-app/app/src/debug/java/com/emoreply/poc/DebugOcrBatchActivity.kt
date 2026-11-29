@@ -33,6 +33,7 @@ class DebugOcrBatchActivity : Activity() {
         }
         setContentView(view)
 
+        val backend = intent.getStringExtra("backend")?.lowercase() ?: "ort"
         Thread {
             // Android 11+ 对 /sdcard/Android/data 的 adb 直写有限制；优先读应用内部 files/ocr-samples。
             val internalRoot = File(filesDir, "ocr-samples")
@@ -82,7 +83,7 @@ class DebugOcrBatchActivity : Activity() {
                 source.recycle()
 
                 val t0 = System.currentTimeMillis()
-                val run = PaddleOcrEngine.recognize(this, crop, timeoutMs = 30_000L)
+                val run = PaddleOcrEngine.recognize(this, crop, timeoutMs = 30_000L, backend = backend)
                 val wallMs = System.currentTimeMillis() - t0
                 crop.recycle()
 
@@ -91,6 +92,7 @@ class DebugOcrBatchActivity : Activity() {
                     put("image", imageName)
                     put("style", item.optString("style"))
                     put("scenario", item.optString("scenario"))
+                    put("backend", backend)
                     put("width", sourceWidth)
                     put("height", sourceHeight)
                     put("lines", run?.lineCount ?: 0)

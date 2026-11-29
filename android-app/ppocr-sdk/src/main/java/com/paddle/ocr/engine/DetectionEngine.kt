@@ -23,7 +23,7 @@ import com.paddle.ocr.preprocess.DetPreprocessor
 import org.opencv.core.Mat
 
 class DetectionEngine(
-    private val ortManager: ORTSessionManager,
+    private val sessionManager: OcrSessionManager,
     private val config: PaddleOCRConfig,
 ) {
     data class DetectionResult(
@@ -65,7 +65,7 @@ class DetectionEngine(
         val preprocessMs = System.currentTimeMillis() - preStart
 
         val infStart = System.currentTimeMillis()
-        val (outputData, outputShape) = ortManager.runDetection(preResult.tensorData, preResult.shape)
+        val (outputData, outputShape) = sessionManager.runDetection(preResult.tensorData, preResult.shape)
         val inferenceMs = System.currentTimeMillis() - infStart
 
         val postStart = System.currentTimeMillis()

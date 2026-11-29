@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -28,10 +27,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.emoreply.poc.core.PromptBundle
 import com.emoreply.poc.core.THEME_PRESETS
 import com.emoreply.poc.generator.CloudLlmGenerator
-import com.emoreply.poc.generator.DownloadOutcome
 import com.emoreply.poc.generator.GeneratorSettings
-import com.emoreply.poc.generator.MediaPipeOnDeviceGenerator
-import com.emoreply.poc.generator.OnDevicePresets
 import com.emoreply.poc.store.FeedbackStore
 import com.emoreply.poc.store.KnowledgeBase
 import com.emoreply.poc.store.PersonaStore
@@ -515,45 +511,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<EditText>(R.id.etBaseUrl).setText(config.baseUrl)
         findViewById<EditText>(R.id.etModel).setText(config.model)
 
-        // T01243 FR-8.1：端侧离线后端。路径可直接被 btnSaveLlm 保存；「下载模型」则把
-        // 已下载本地 .task 的绝对路径回填到 etModelPath，用户亦可 adb push 后手填路径。
-        findViewById<CompoundButton>(R.id.swOnDevice).isChecked = config.onDevice
-        findViewById<EditText>(R.id.etModelPath).setText(config.modelPath)
-        findViewById<EditText>(R.id.etModelUrl).setText(config.modelUrl)
-        findViewById<Button>(R.id.btnDownloadModel).setOnClickListener {
-            val url = findViewById<EditText>(R.id.etModelUrl).text.toString().trim()
-            if (url.isBlank()) {
-                toast("请先填写可直连的 .task 模型下载地址（Gemma 需自备鉴权链接）")
-                return@setOnClickListener
-            }
-            val btn = findViewById<Button>(R.id.btnDownloadModel)
-            val status = findViewById<TextView>(R.id.tvOnDeviceStatus)
-            btn.isEnabled = false
-            status.text = "准备下载…"
-            updateExecutor.execute {
-                // 落地文件名由 URL 末段决定（不同模型互不覆盖），失败原因可直接展示
-                val outcome = MediaPipeOnDeviceGenerator.ensureDownloaded(filesDir, url) { bytes ->
-                    runOnUiThread { status.text = "下载中…已收 ${bytes / 1024 / 1024}MB" }
-                }
-                runOnUiThread {
-                    btn.isEnabled = true
-                    when (outcome) {
-                        is DownloadOutcome.Success -> {
-                            val file = outcome.file
-                            findViewById<EditText>(R.id.etModelPath).setText(file.absolutePath)
-                            findViewById<CompoundButton>(R.id.swOnDevice).isChecked = true
-                            status.text = "下载完成：${file.length() / 1024 / 1024}MB，路径 ${file.absolutePath}"
-                        }
-                        is DownloadOutcome.Failure -> {
-                            status.text = outcome.reason
-                            toast(outcome.reason)
-                        }
-                    }
-                }
-            }
-        }
-        setupModelPresets()
-        renderOnDeviceStatus()
+        // T01243/T06072：已移除端侧离线 LLM，仅保留云端生成与端侧 OCR。
+        // 旧版本写入的 on_device/model_path/model_url 不再读取，也不再出现在设置页。
         // T01292：已存密钥回显为掩码——真实值写入 EditText（inputType=textPassword 视觉转成
         // ••••），眼睛图标（password_toggle）点击即明文核对；不再用「（已设置）」占位提示。
         val etKey = findViewById<EditText>(R.id.etApiKey)
@@ -570,17 +529,12 @@ class MainActivity : AppCompatActivity() {
                     .ifBlank { GeneratorSettings.defaultModel() },
                 // 留空 = 沿用已保存的密钥，避免每次进页面都得重输
                 apiKey = typedKey.ifBlank { current.apiKey },
-                // T01243 FR-8.1：端侧离线后端设置一并保存
-                onDevice = findViewById<CompoundButton>(R.id.swOnDevice).isChecked,
-                modelPath = findViewById<EditText>(R.id.etModelPath).text.toString().trim(),
-                modelUrl = findViewById<EditText>(R.id.etModelUrl).text.toString().trim(),
             )
             GeneratorSettings.save(this, next)
             // T01292：保存后保留掩码回显（••••），眼睛图标可明文核对；清空则无法满足需求
             etKey.setText(next.apiKey)
             toast(R.string.llm_status_saved)
             renderLlmStatus()
-            renderOnDeviceStatus()
         }
 
         // T01091：连通性自检——用当前表单/已存配置发一次最小生成请求，回显模型名与耗时
@@ -638,88 +592,6 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.llm_status_on, config.baseUrl, config.model)
         } else {
             getString(R.string.llm_status_off)
-        }
-    }
-
-    /**
-     * T01344：端侧模型预制选项——为每个常用模型生成一个按钮，点击即自动填好路径，
-     * 并弹出该模型在 PC 端的放置命令（run-as + adb push 三条，可长按复制）。
-     * 「打开官方下载页」按钮跳到对应 Kaggle 页面取文件与版本。
-     *
-     * 路径预置在应用私有 cache 目录而非 `/data/local/tmp`：后者是官方 Linux 脚本的
-     * 目录，Android 应用受 SELinux 沙箱限制读不到它，回填了也永远「文件缺失」（详见
-     * [OnDevicePresets] 的 KDoc）。刻意**不把模型直链硬编码进代码**：端侧模型 1-3GB，
-     * 直链失效的代价是用户白等几十分钟。
-     */
-    private fun setupModelPresets() {
-        val container = findViewById<LinearLayout>(R.id.llModelPresets)
-        val etPath = findViewById<EditText>(R.id.etModelPath)
-        val status = findViewById<TextView>(R.id.tvOnDeviceStatus)
-        OnDevicePresets.PRESETS.forEach { preset ->
-            val btn = com.google.android.material.button.MaterialButton(
-                this,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle,
-            ).apply {
-                text = preset.label
-                textSize = 11f
-                minHeight = 0
-                minimumHeight = 0
-                setPadding(8, 8, 8, 8)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    .apply { marginEnd = 4 }
-            }
-            btn.setOnClickListener {
-                etPath.setText(OnDevicePresets.pathOf(preset))
-                etPath.setSelection(etPath.text.length)
-                status.text = "${preset.fileName}：${preset.hint}"
-                showPushCommandsDialog(preset)
-            }
-            container.addView(btn)
-        }
-        findViewById<Button>(R.id.btnModelSource).setOnClickListener {
-            val preset = OnDevicePresets.match(etPath.text.toString())
-                ?: OnDevicePresets.PRESETS.first()
-            runCatching {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(preset.sourcePage)))
-            }.onFailure {
-                toast("无法打开下载页：${preset.sourcePage}")
-            }
-        }
-    }
-
-    /**
-     * 回填路径后紧接着展示 PC 端放置命令：用户之前反馈「按钮无作用」，根因是只填了
-     * 路径却没告知文件该如何放到位。对话框内命令为可选中文本，长按即可复制整段。
-     */
-    private fun showPushCommandsDialog(preset: OnDevicePresets.ModelPreset) {
-        val tv = TextView(this).apply {
-            text = OnDevicePresets.pushCommands(preset.fileName)
-            setTextIsSelectable(true)
-            textSize = 12f
-            typeface = android.graphics.Typeface.MONOSPACE
-            val p = (8 * resources.displayMetrics.density).toInt()
-            setPadding(p, p, p, p)
-        }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("把 ${preset.fileName} 放进手机")
-            .setMessage(
-                "① 先在电脑上从官方页下载好该文件（Kaggle 需登录，无匿名直链）；" +
-                    "② 手机用 USB 连电脑开 adb；③ 长按下方命令复制、把文件路径改成实际位置后逐条执行；" +
-                    "④ 回到本页点该模型按钮回填路径即可。"
-            )
-            .setView(tv)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
-
-    /** T01243 FR-8.1：端侧可用性回显（开关 + 模型文件是否就位）。 */
-    private fun renderOnDeviceStatus() {
-        val config = GeneratorSettings.load(this)
-        findViewById<TextView>(R.id.tvOnDeviceStatus).text = when {
-            !config.onDevice -> "端侧离线未启用（需开启开关并放好模型）"
-            GeneratorSettings.isOnDeviceReady(config) -> "端侧就绪：${config.modelPath}"
-            else -> "端侧模型文件缺失：${config.modelPath.ifBlank { "（未填写路径）" }}"
         }
     }
 

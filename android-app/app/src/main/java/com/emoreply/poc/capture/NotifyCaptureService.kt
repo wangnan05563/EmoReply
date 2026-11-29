@@ -1,6 +1,7 @@
 package com.emoreply.poc.capture
 
 import android.app.Notification
+import android.content.pm.ApplicationInfo
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -10,7 +11,6 @@ import com.emoreply.poc.core.ScenarioParser
 import com.emoreply.poc.core.Tone
 import com.emoreply.poc.generator.CloudLlmGenerator
 import com.emoreply.poc.generator.GeneratorSettings
-import com.emoreply.poc.generator.MediaPipeOnDeviceGenerator
 import com.emoreply.poc.generator.StubGenerator
 import com.emoreply.poc.store.FavoritesStore
 import com.emoreply.poc.store.KnowledgeBase
@@ -84,11 +84,13 @@ class NotifyCaptureService : NotificationListenerService() {
                     scenario = scenario, purpose = purpose, favorites = favorites),
             )
             fallback.copy(notice = e.userMessage).also {
-                Log.w(TAG, "云端生成降级 code=${e.code}: ${e.message}")
+                Log.w(TAG, "云端生成降级 code=${e.code}")
+                if (isDebuggable()) Log.w(TAG, "云端生成降级 detail: ${e.message}")
             }
         } catch (e: Exception) {
             // T06062：通知链路同样不能让非 CloudLlmException 杀死生成线程。
-            Log.e(TAG, "通知生成异常: ${e.javaClass.simpleName}: ${e.message}", e)
+            Log.e(TAG, "通知生成异常: ${e.javaClass.simpleName}")
+            if (isDebuggable()) Log.e(TAG, "通知生成异常 detail: ${e.message}", e)
             stubPipeline(style).handle(
                 n, past.toList(),
                 opts = ReplyOptions(manual = false, tone = tone,
@@ -107,25 +109,27 @@ class NotifyCaptureService : NotificationListenerService() {
             else -> Unit
         }
 
-        Log.i(
-            TAG,
-            "captured source=${n.source} chat=${n.chat} group=${n.isGroup} " +
-                "action=${outcome.decision.action} candidates=${outcome.candidates.size} " +
-                "notice=${outcome.notice} scenario=$scenario purpose=$purpose tone=$tone",
-        )
+        // 正式包不落聊天标题/通知正文；只保留来源、候选数量和生成场景。
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            Log.i(
+                TAG,
+                "captured source=${n.source} chat=${n.chat} group=${n.isGroup} " +
+                    "action=${outcome.decision.action} candidates=${outcome.candidates.size} " +
+                    "notice=${outcome.notice} scenario=$scenario purpose=$purpose tone=$tone",
+            )
+        } else {
+            Log.i(
+                TAG,
+                "captured source=${n.source} group=${n.isGroup} " +
+                    "action=${outcome.decision.action} candidates=${outcome.candidates.size} " +
+                    "scenario=$scenario purpose=$purpose tone=$tone",
+            )
+        }
     }
 
-    /** T01243 FR-8.1：端侧优先（飞行/无网/隐私可用）→ 云端 → 均不可用返回 null 走桩。 */
+    /** T06072：端侧 LLM 已移除，仅云端生成；未配置云端时返回 null 走本地模板桩。 */
     private fun cloudPipeline(style: String): ReplyPipeline? {
         val config = GeneratorSettings.load(this)
-        // 端侧后端就绪则优先：离线也能出候选，无需任何网络/密钥
-        if (GeneratorSettings.isOnDeviceReady(config)) {
-            MediaPipeOnDeviceGenerator.create(this, config.modelPath)
-                ?.let { gen ->
-                    return ReplyPipeline(generator = gen::generate, style = style,
-                        persona = persona(), kb = knowledgeBase(), emoji = UxSettings.emojiEnabled(this))
-                }
-        }
         if (!GeneratorSettings.isCloudReady(config)) return null
         val generator = CloudLlmGenerator(config.baseUrl, config.apiKey, config.model,
             emoji = UxSettings.emojiEnabled(this)) // T01159
@@ -139,6 +143,10 @@ class NotifyCaptureService : NotificationListenerService() {
 
     /** FR-5.1/5.2：人设与关系存储（单例，加密落库）。 */
     private fun persona(): PersonaStore = PersonaStore.get(this)
+
+    /** 正式包不把云端错误正文/通知正文写进 logcat；只有 debuggable 包允许细节。 */
+    private fun isDebuggable(): Boolean =
+        (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     /** RAG 知识库（决策③，单例，加密落库）。 */
     private fun knowledgeBase(): KnowledgeBase = KnowledgeBase.get(this)

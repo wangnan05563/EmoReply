@@ -22,19 +22,35 @@ import com.paddle.ocr.EngineConfig
 import com.paddle.ocr.model.OCRError
 import java.nio.FloatBuffer
 
+/**
+ * OCR 推理后端的最小接口。默认实现是 ONNX Runtime；MNN 是 T06087 的体积/性能实验后端。
+ * 预处理、后处理仍由 ppocr-sdk 的 Kotlin 代码完成。
+ */
+interface OcrSessionManager {
+    val coldLoadTimeMs: Long
+
+    fun loadModels(detAssetPath: String, recAssetPath: String)
+
+    fun runDetection(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray>
+
+    fun runRecognition(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray>
+
+    fun release()
+}
+
 class ORTSessionManager(
     private val context: Context,
     private val config: EngineConfig,
-) {
+) : OcrSessionManager {
     private var env: OrtEnvironment? = null
     private var detSession: OrtSession? = null
     private var recSession: OrtSession? = null
     private var detInputName: String = "x"
     private var recInputName: String = "x"
-    var coldLoadTimeMs: Long = 0
+    override var coldLoadTimeMs: Long = 0
         private set
 
-    fun loadModels(detAssetPath: String, recAssetPath: String) {
+    override fun loadModels(detAssetPath: String, recAssetPath: String) {
         val loadStart = System.currentTimeMillis()
         env = OrtEnvironment.getEnvironment()
         val opts = OrtSession.SessionOptions().apply {
@@ -74,7 +90,7 @@ class ORTSessionManager(
         }
     }
 
-    fun runDetection(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray> {
+    override fun runDetection(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray> {
         val session = detSession
             ?: throw OCRError.ModelLoadFailed("detection", Exception("Session not initialized"))
         val ortEnv = env
@@ -82,7 +98,7 @@ class ORTSessionManager(
         return runSession(ortEnv, session, detInputName, input, shape, "detection")
     }
 
-    fun runRecognition(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray> {
+    override fun runRecognition(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray> {
         val session = recSession
             ?: throw OCRError.ModelLoadFailed("recognition", Exception("Session not initialized"))
         val ortEnv = env
@@ -90,7 +106,7 @@ class ORTSessionManager(
         return runSession(ortEnv, session, recInputName, input, shape, "recognition")
     }
 
-    fun release() {
+    override fun release() {
         try {
             detSession?.close()
         } finally {

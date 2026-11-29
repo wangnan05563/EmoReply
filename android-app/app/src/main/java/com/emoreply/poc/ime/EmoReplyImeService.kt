@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.TextUtils
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -29,6 +30,8 @@ import android.widget.Toast
 import com.emoreply.poc.R
 import com.emoreply.poc.capture.EmoReplyReaderService
 import com.emoreply.poc.core.Adaptive
+import com.emoreply.poc.core.DEFAULT_CANDIDATES
+import com.emoreply.poc.core.OPENING_CANDIDATES
 import com.emoreply.poc.core.PipelineOutcome
 import com.emoreply.poc.core.ReplyOptions
 import com.emoreply.poc.core.ReplyPipeline
@@ -43,7 +46,6 @@ import com.emoreply.poc.core.uxTheme
 import com.emoreply.poc.core.OPENING_SCENARIOS
 import com.emoreply.poc.generator.CloudLlmGenerator
 import com.emoreply.poc.generator.GeneratorSettings
-import com.emoreply.poc.generator.MediaPipeOnDeviceGenerator
 import com.emoreply.poc.generator.StubGenerator
 import com.emoreply.poc.model.Candidate
 import com.emoreply.poc.model.Notification as EmoNotification
@@ -107,6 +109,11 @@ class EmoReplyImeService : InputMethodService() {
     private var manualInput: EditText? = null
     // T01112：最近一次 commit 注入的字符数（撤回一次有效；onStartInputView 重置防跨输入框误删）
     private var lastCommittedLen = 0
+    // 撤回前必须确认光标前仍是上次注入的原文；用户已继续打字时不能盲删 N 个字符。
+    private var lastCommittedText: String? = null
+    // PRD CX-08：插入后的 3 秒撤销条（IME 内联，不依赖系统 Toast；键盘重开/换框即隐藏）
+    private var undoBar: LinearLayout? = null
+    private val hideUndoBarTask = Runnable { undoBar?.visibility = View.GONE }
     // T01122：图标化 UI——一排无框图标（Remix Icon），生成中用透明度表达
     // T01127：粘贴/生成候选并入 ✨「手动生成」，生成中反馈落在 ✨ 上
     private var iconGeneratePanel: ImageView? = null
@@ -132,7 +139,15 @@ class EmoReplyImeService : InputMethodService() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // 手动生成会话上下文：连续「生成候选」自动累积（与通知链路 history 同构，多轮）
+    // 每次读屏（尤其切换聊天后）必须清空——否则上一条会话的消息会混进下一条会话的提示词。
     private val manualHistory = mutableListOf<EmoNotification>()
+
+    /** 最近一次生成实际使用的会话行数（current + history），供状态栏显示，不再用 manualHistory.size。 */
+    @Volatile
+    private var lastManualContextCount: Int = 0
+
+    /** 与读屏层同构的输入栏占位过滤：节点树路径若漏过，解析层再兜一次。 */
+    private val INPUT_BAR_HINT = Regex("""^(?:[^\u4e00-\u9fa5]{0,8}(可按住|按住|松开)[\s·•]*(转文字|说话|录音)|[^\u4e00-\u9fa5]{0,3}[青请]输入|发消息|输入消息|发送消息)[.…·。]*$""")
 
     // 最近一次手动生成结果：键盘重开时（ReplyStore 无待回复）仍可回看/点选
     @Volatile
@@ -141,6 +156,36 @@ class EmoReplyImeService : InputMethodService() {
     private var lastManualNotice: String? = null
     @Volatile
     private var generating = false
+    // T06072：读屏完成的候选预取缓存——同一输入连接内再次点读屏时先展示已有草稿，
+    // 不必等 OCR 重跑；换聊天（onStartInputView 非 restarting）时清空，避免跨会话污染。
+    @Volatile
+    private var prefetchedText: String? = null
+    @Volatile
+    private var prefetchedOutcome: PipelineOutcome? = null
+    @Volatile
+    private var prefetchedContextCount: Int = 0
+    // 预取缓存必须绑定输入连接与 EditorInfo 身份，不能只比较 OCR 文本；
+    // 否则同一输入框复用连接时，切换聊天但可见文本相同会命中上一会话候选。
+    @Volatile
+    private var prefetchedSessionId: Int = -1
+    @Volatile
+    private var prefetchedEditorIdentity: String? = null
+    // 输入 epoch：EditorInfo/fieldId 不变时，宿主切换聊天也可能复用同一输入连接；
+    // 每次 onStartInputView/onStartInput 换输入上下文都递增，预取缓存必须同 epoch 才可命中。
+    @Volatile
+    private var inputEpoch: Int = 0
+    @Volatile
+    private var prefetchedEpoch: Int = -1
+    // T06072：异步任务归属。输入连接 session 变化（换聊天）或新任务开始时，
+    // 旧任务的 OCR/生成结果不得再写当前 UI。
+    @Volatile
+    private var inputSessionId: Int = 0
+    @Volatile
+    private var asyncTaskId: Int = 0
+    // EditorInfo 身份：部分宿主切换聊天时不重建 InputConnection，onStartInputView
+    // 的 restarting 仍为 true；这里用包名/fieldId/inputType 兜底识别换输入框。
+    @Volatile
+    private var activeEditorIdentity: String? = null
     // T01257 FR-7.6：最近一次候选呈现的来源（分应用分布用）与呈现时刻（「生成→采纳」耗时用）
     @Volatile
     private var lastShownSource: String? = null
@@ -197,42 +242,89 @@ class EmoReplyImeService : InputMethodService() {
             res: Int,
             desc: String,
             weight: Float = 1f,
+            label: String? = null,
             onClick: () -> Unit,
-        ): ImageView =
-            iconButton(res, desc).apply {
-                setOnClickListener { onClick() }
+        ): ImageView {
+            val iv = iconButton(res, desc)
+            if (label == null) {
+                iv.setOnClickListener { onClick() }
                 target.addView(
-                    this,
+                    iv,
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight),
                 )
+                return iv
             }
+            // PRD UI-02：主行入口加可见短标签，图标不再是唯一语义；低频溢出区仍只留图标。
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                setOnClickListener { onClick() }
+            }
+            // 只有 box 持有最终点击回调；icon 的点击转发到 box，避免 icon/父容器各点一次
+            // 导致「读上下文」「AI 生成」等入口被触发两遍。
+            iv.setOnClickListener { box.performClick() }
+            box.addView(
+                iv,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL },
+            )
+            box.addView(
+                TextView(this).apply {
+                    text = label
+                    textSize = 9f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    gravity = android.view.Gravity.CENTER
+                    setTextColor(ux.textSecondary)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(1) },
+            )
+            target.addView(
+                box,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight),
+            )
+            return iv
+        }
 
         // T01127：iconRow 7→5——📋粘贴、💬生成候选 并入 ✨「手动生成」（读剪贴板→填入→生成
         // 一体承载）；👁 读屏后自动生成候选，无需再点生成
-        addIcon(iconRow, R.drawable.ic_gen_sparkling, "手动生成（读剪贴板并生成候选）") {
+        addIcon(
+            iconRow,
+            R.drawable.ic_gen_sparkling,
+            "手动生成（读剪贴板并生成候选）",
+            label = "AI 生成",
+        ) {
             // T01127：简化生成固化为默认——✨ 一键「读剪贴板→填入→生成候选」；长按展开面板手动编辑
             simplifiedGenerate()
         }.also {
             iconGeneratePanel = it
             it.setOnLongClickListener { openOpeningDialog(); true }
         }
-        // 主行 4 个高频 + 「···」= 最高频入口；美化/清空属低频，收进溢出区第二行
-        addIcon(iconRow, R.drawable.ic_gen_keyboard, "切换输入法") { toggleImePanel() }
-        addIcon(iconRow, R.drawable.ic_gen_undo, "撤回上次注入") { undoLastCommit() }
-        addIcon(iconRow, R.drawable.ic_gen_eye, "读屏并生成") { ensureManualPanel(); readFromScreen() }
+        // 主行 4 个高频（PRD UI-02）：AI / 读屏上下文 / 键盘 / 更多；撤回等低频入口收进溢出区
+        addIcon(iconRow, R.drawable.ic_gen_keyboard, "切换输入法", label = "键盘") { toggleImePanel() }
+        addIcon(iconRow, R.drawable.ic_gen_eye, "读取上下文并生成", label = "读上下文") {
+            ensureManualPanel(); readFromScreen()
+        }
         // T01249：「···」溢出入口——点击切换第二行（美化/清空）的可见性
-        addIcon(iconRow, R.drawable.ic_gen_more, "更多功能") { toggleOverflowRow(overflowRow) }
+        addIcon(iconRow, R.drawable.ic_gen_more, "更多功能", label = "更多") {
+            toggleOverflowRow(overflowRow)
+        }
         // 溢出区第二行：低频功能收纳于此，功能入口不丢
+        addIcon(overflowRow, R.drawable.ic_gen_undo, "撤回上次注入") { undoLastCommit() }
         // T01261 FR-8.7：长按「美化」弹出文本动作族菜单（改写/总结/翻译/扩写），点击仍为改写
         addIcon(overflowRow, R.drawable.ic_gen_brush, "美化输入框文字（长按可选改写/总结/翻译/扩写）") { beautifyInput() }
             .also { iconBeautify = it }
             .setOnLongClickListener { hapticFeedback(); showTextActionMenu(); true } // T01258：长按 Haptic
         addIcon(overflowRow, R.drawable.ic_gen_clear, "清空会话") {
-            manualInput?.setText("")
-        refreshInputPane(editing = false) // T01138：填入后按双栏展示态渲染
-            manualHistory.clear()
-            lastManualCandidates = null
-            lastManualNotice = null
+            // 统一走 resetManualSession：除输入框外，还要清 lastManualRequest、候选视图、
+            // regenerate/revisit 行和手动输入 tag；只清 prefetch 会留下可被「换一批」复用的旧请求。
+            resetManualSession("clear button", collapsePanel = false, clearPrefetch = true)
             Toast.makeText(this@EmoReplyImeService, "已清空（新会话）", Toast.LENGTH_SHORT).show()
         }
         // T01537：逐联系人语气调节入口——Smartbar 低频区，对话框内说明优先级（联系人级覆盖全局默认）
@@ -288,11 +380,14 @@ class EmoReplyImeService : InputMethodService() {
                 minLines = 2
                 maxLines = 4
                 setSingleLine(false)
-                setBackgroundColor(ux.cardBg)
+                background = inputFieldBackground(false)
                 setTextColor(ux.textPrimary)
                 setHintTextColor(ux.textSecondary)
                 setPadding(dp(10), dp(8), dp(10), dp(8))
-                setOnFocusChangeListener { _, hasFocus -> refreshInputPane(hasFocus) }
+                setOnFocusChangeListener { _, hasFocus ->
+                    background = inputFieldBackground(hasFocus)
+                    refreshInputPane(hasFocus)
+                }
             }
             inputCol.addView(displayRow)
             inputCol.addView(
@@ -325,13 +420,15 @@ class EmoReplyImeService : InputMethodService() {
             )
         }
 
-        // 反馈②：候选纵向 + 限高滚动（约 230dp，约 4 条可见）
+        // PRD UI-02：候选区高度自适应，上限 320dp 且不超过屏幕 45%；优先保证 2–3 卡可读。
         candidateCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         candidateScroll = object : ScrollView(this) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val maxByScreen = (resources.displayMetrics.heightPixels * 0.45f).toInt()
+                val maxHeight = minOf(dp(320), maxByScreen)
                 super.onMeasure(
                     widthMeasureSpec,
-                    View.MeasureSpec.makeMeasureSpec(dp(230), View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST),
                 )
             }
         }.apply { visibility = View.GONE }
@@ -343,7 +440,7 @@ class EmoReplyImeService : InputMethodService() {
             gravity = android.view.Gravity.CENTER
             visibility = View.GONE
             setPadding(0, dp(6), 0, 0)
-            addView(pill("换一批 ↻").apply { setOnClickListener { regenerate() } })
+            addView(pill("换一批 ↻", hex(ux.accent), hex(ux.onAccent)).apply { setOnClickListener { regenerate() } })
         }
 
         // T01260 FR-8.6：再互动建议入口——仅当该聊天最近消息超 48h 未回复时可见，
@@ -368,6 +465,51 @@ class EmoReplyImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
         }
         root.addView(templateRow)
+        // PRD CX-08：插入后 3 秒内可撤销的轻量内联条（替代只藏在溢出区的「撤回」入口）
+        undoBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(ux.surfaceVariant)
+                setStroke(dp(1), ux.border)
+            }
+            setPadding(dp(12), dp(8), dp(8), dp(8))
+            addView(
+                TextView(this@EmoReplyImeService).apply {
+                    text = "已插入，3 秒内可撤销"
+                    textSize = 12f
+                    setTextColor(ux.textPrimary)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            addView(
+                TextView(this@EmoReplyImeService).apply {
+                    text = "撤销"
+                    textSize = 13f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(ux.accentText)
+                    setPadding(dp(12), dp(8), dp(6), dp(8))
+                    contentDescription = "撤销刚刚插入的候选"
+                    // 文字本身也可点：扩大命中区，避免只能点条形容器空白处
+                    setOnClickListener { undoLastCommit() }
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            setOnClickListener { undoLastCommit() }
+        }.also {
+            root.addView(
+                it,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(6) },
+            )
+        }
         // T01111 诊断：打印 root 实际落点与按钮屏幕坐标（定位触摸派发断点）
         root.setOnTouchListener { v, e ->
             val loc = IntArray(2).also { v.getLocationOnScreen(it) }
@@ -510,9 +652,64 @@ class EmoReplyImeService : InputMethodService() {
         generateManual()
     }
 
+    /**
+     * 部分宿主换聊天时不会重建 InputConnection，onStartInputView 仍可能收到 restarting=true。
+     * 用 EditorInfo 的稳定字段兜底：只要输入框身份变化，就作废旧会话/旧候选。
+     */
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        // 每次输入上下文开始都推进 epoch；不能只在 EditorInfo 变化时作废缓存，
+        // 因为部分宿主换聊天会复用 packageName/fieldId/inputType/imeOptions。
+        inputEpoch++
+        val identity = editorIdentity(attribute)
+        if (identity != activeEditorIdentity) {
+            activeEditorIdentity = identity
+            invalidateInputSession("editor identity changed")
+        }
+    }
+
+    private fun editorIdentity(info: EditorInfo?): String = buildString {
+        append(info?.packageName ?: "")
+        append('|').append(info?.fieldId ?: 0)
+        append('|').append(info?.inputType ?: 0)
+        append('|').append(info?.imeOptions ?: 0)
+    }
+
+    private fun invalidateInputSession(reason: String) {
+        // 先无条件作废所有在途任务：即使当前正在读屏/生成，也不能让旧结果落到新聊天。
+        inputSessionId++
+        asyncTaskId++
+        inputEpoch++
+        readingScreen = false
+        generating = false
+        iconGeneratePanel?.alpha = 1f
+        clearUndoState()
+        resetManualSession(reason, collapsePanel = true, clearPrefetch = true)
+    }
+
+    /** 正式包不得把云端错误正文/聊天内容写进 logcat；只有 debuggable 包允许细节。 */
+    private fun isDebuggable(): Boolean =
+        (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    /** 清空上一输入框的撤销/提交状态；换聊天时不能让旧撤销条残留在新输入框。 */
+    private fun clearUndoState() {
+        lastCommittedLen = 0
+        lastCommittedText = null
+        mainHandler.removeCallbacks(hideUndoBarTask)
+        undoBar?.visibility = View.GONE
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        lastCommittedLen = 0 // T01112：换输入框/重开键盘后旧注入不可撤回（防跨框误删）
+        // restarting=true 也可能是宿主热切聊天；epoch 每次输入视图切换都递增，
+        // 预取缓存只允许当前 epoch 命中，避免跨聊天复用候选。
+        inputEpoch++
+        clearUndoState() // T01112：换输入框/重开键盘后旧注入不可撤回（防跨框误删）
+        // 新输入连接（换聊天/换输入框）不能沿用上一条会话的读屏文本与候选；
+        // restarting=true 表示同一输入框重新弹键盘，保留当前候选以免重复点读屏。
+        if (!restarting) {
+            invalidateInputSession("new input connection")
+        }
         applyTheme() // T01158 FR-9.1：设置里改过暗色/AMOLED 后，重开键盘即生效
         applyCompactMode() // T01536：精简开关在 APP 进程写入后，键盘重显即生效（不再等视图重建）
         refresh()
@@ -581,10 +778,8 @@ class EmoReplyImeService : InputMethodService() {
     }
 
     /**
-     * 反馈②：候选逐条纵向排列，可滚动。
-     * T01131：每条候选按左三右一横向划分——左侧候选文本（唯一可点击区，点选注入、
-     * 长按另存模板）；右侧理由说明小字灰色、不可点击（FR-3.3 解释句由 toast 呈现
-     * 演进为常驻展示；无理由时理由区不渲染，文本区独占整行）。
+     * PRD UI-01/TH-02：候选卡改为纵向层级——正文主色 16sp，理由 12sp 两行可展开；
+     * accent 只保留在风格标签，不再染正文。整卡可点选/长按，保留原有采纳与长按菜单。
      */
     private fun renderCandidates(col: LinearLayout, candidates: List<Candidate>) {
         col.removeAllViews()
@@ -595,17 +790,20 @@ class EmoReplyImeService : InputMethodService() {
         regenerateRow?.visibility =
             if (candidates.isNotEmpty() && lastManualRequest != null) View.VISIBLE else View.GONE
         candidates.forEach { candidate ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val hasRationale = !candidate.rationale.isNullOrBlank()
-            val item = TextView(this).apply {
-                text = candidate.text
-                textSize = 14f
-                setTextColor(ux.accent) // T01158 FR-9.1：暗色下取可读的蓝（#7DA2FF）
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
+                isLongClickable = true
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(10).toFloat()
+                    cornerRadius = dp(16).toFloat()
                     setColor(ux.cardBg)
+                    setStroke(dp(1), ux.border)
                 }
-                setPadding(dp(14), dp(10), dp(14), dp(10))
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                contentDescription = listOfNotNull(candidate.text, candidate.rationale)
+                    .joinToString("。")
                 setOnClickListener {
                     adopted = true
                     // FR-4.3：点选即「采纳」（脱敏：只记计数与风格）
@@ -621,50 +819,110 @@ class EmoReplyImeService : InputMethodService() {
                     commit(candidate.text)
                 }
                 // 长按候选：T01262 FR-8.8 起由「另存为模板」扩展为「收藏/存模板/取消收藏」
-                // 菜单——收藏话术本地加密存储，生成时同类场景优先注入 prompt 作参考
                 setOnLongClickListener {
                     hapticFeedback() // T01258：长按 Haptic
                     showCandidateActions(candidate)
                     true
                 }
             }
-            row.addView(
-                item,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f),
-            )
-            // T01291 用户反馈：恢复右侧纯理由栏、去掉复制按钮（T01158 的复制入口撤销）。
-            // 回到 T01131 形态：左三右一，右侧理由灰字常驻不可点；无理由时候选独占整行。
-            // T01250 FR-9.3：本条理由升级为分类标签——右侧坑垂直排列：上行标签（强调色、
-            // 语义分类，一眼可辨），下行理由小字灰（保留原文细节）。无理由时跳过整块。
-            if (hasRationale) {
-                val tagText = tagRationale(candidate.rationale.orEmpty())
-                val rightCol = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(4), dp(2), dp(4), dp(4))
-                }
-                rightCol.addView(TextView(this).apply {
-                    text = tagText
-                    textSize = 11f
-                    setTextColor(ux.accent) // T01158 FR-9.1：暗色下取可读的蓝（#7DA2FF）
-                })
-                rightCol.addView(TextView(this).apply {
-                    text = candidate.rationale
-                    textSize = 10f
-                    setTextColor(ux.textSecondary)
-                    setPadding(0, dp(2), 0, 0)
-                })
-                row.addView(
-                    rightCol,
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-                        .apply { marginStart = dp(6) },
-                )
+
+            val body = TextView(this).apply {
+                text = candidate.text
+                textSize = 16f
+                setTextColor(ux.textPrimary)
+                setLineSpacing(0f, 1.25f)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
-            col.addView(
-                row,
+            card.addView(
+                body,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(6) },
+                ),
+            )
+
+            if (hasRationale) {
+                val tagText = tagRationale(candidate.rationale.orEmpty())
+                val metaRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                }
+                val tag = TextView(this).apply {
+                    text = tagText
+                    textSize = 11f
+                    setTextColor(ux.accentText)
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(10).toFloat()
+                        setColor(ux.surfaceVariant)
+                    }
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                metaRow.addView(
+                    tag,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
+
+                val rationale = TextView(this).apply {
+                    text = candidate.rationale
+                    textSize = 12f
+                    setTextColor(ux.textSecondary)
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    setLineSpacing(0f, 1.2f)
+                    setPadding(dp(8), 0, 0, 0)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                metaRow.addView(
+                    rationale,
+                    LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f,
+                    ),
+                )
+                card.addView(
+                    metaRow,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dp(8) },
+                )
+
+                if (candidate.rationale.orEmpty().length > 36) {
+                    val toggle = TextView(this).apply {
+                        text = "展开理由"
+                        textSize = 11f
+                        setTextColor(ux.accentText)
+                        setPadding(0, dp(4), 0, 0)
+                        contentDescription = "展开这条候选的理由"
+                        setOnClickListener {
+                            val expanding = rationale.maxLines != Int.MAX_VALUE
+                            rationale.maxLines = if (expanding) Int.MAX_VALUE else 2
+                            rationale.ellipsize = if (expanding) null else TextUtils.TruncateAt.END
+                            text = if (expanding) "收起理由" else "展开理由"
+                            contentDescription = if (expanding) "收起这条候选的理由" else "展开这条候选的理由"
+                        }
+                    }
+                    card.addView(
+                        toggle,
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ).apply { gravity = android.view.Gravity.END },
+                    )
+                }
+            }
+
+            col.addView(
+                card,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8) },
             )
         }
     }
@@ -689,6 +947,45 @@ class EmoReplyImeService : InputMethodService() {
     }
 
     /**
+     * 开启新一轮读屏/会话前清掉上一轮上下文与候选。
+     * 读屏结果自带当前窗口的双方对话，不能在跨聊天时沿用上一条会话的 manualHistory；
+     * 候选也必须同步清空，否则读屏完成前仍会看到上一个聊天的旧候选。
+     */
+    private fun resetManualSession(
+        reason: String,
+        collapsePanel: Boolean = false,
+        clearPrefetch: Boolean = true,
+    ) {
+        manualHistory.clear()
+        lastManualCandidates = null
+        lastManualNotice = null
+        lastManualRequest = null
+        lastManualContextCount = 0
+        if (clearPrefetch) {
+            prefetchedText = null
+            prefetchedOutcome = null
+            prefetchedContextCount = 0
+            prefetchedSessionId = -1
+            prefetchedEditorIdentity = null
+            prefetchedEpoch = -1
+        }
+        candidateCol?.removeAllViews()
+        candidateScroll?.visibility = View.GONE
+        regenerateRow?.visibility = View.GONE
+        revisitRow?.visibility = View.GONE
+        // 读屏文本也属于上一条会话：换聊天时必须一并清空，否则旧对话仍显示在输入区。
+        manualInput?.tag = null
+        manualInput?.setText("")
+        refreshInputPane(editing = false)
+        summaryView?.text = ""
+        if (collapsePanel && manualPanel?.visibility == View.VISIBLE) {
+            manualPanel?.visibility = View.GONE
+            iconGeneratePanel?.setColorFilter(ux.iconNormal)
+        }
+        Log.i(TAG_IME, "manual: reset session ($reason)")
+    }
+
+    /**
      * T01111 读屏（pull 模式）：仅在本按钮被点击时读取一次当前聊天窗口可见文本。
      * T01124 扩展：节点树读不到内容（微信保护节点树）时自动 fallback 截图+端侧 OCR。
      * OCR 耗时 1-4 秒，全程后台线程，完成后回主线程填入；无模拟点击/滚动，不落盘不外传。
@@ -699,6 +996,7 @@ class EmoReplyImeService : InputMethodService() {
             Toast.makeText(this, "正在读屏，请稍候…", Toast.LENGTH_SHORT).show()
             return
         }
+        val sessionId = inputSessionId
         Log.i(TAG_IME, "readFromScreen: clicked, serviceReady=${EmoReplyReaderService.isReady()}")
         summaryView?.text = "读屏：按钮已点击（服务就绪=${EmoReplyReaderService.isReady()}）"
         if (!EmoReplyReaderService.isReady()) {
@@ -707,6 +1005,10 @@ class EmoReplyImeService : InputMethodService() {
                 val recovered = recoverAccessibilityService()
                 val ready = recovered && waitReaderReady(2500)
                 mainHandler.post {
+                    if (sessionId != inputSessionId) {
+                        Log.i(TAG_IME, "readFromScreen: input connection changed, drop recovery")
+                        return@post
+                    }
                     if (!ready) {
                         Toast.makeText(
                             this,
@@ -719,13 +1021,13 @@ class EmoReplyImeService : InputMethodService() {
                         )
                     } else {
                         Log.i(TAG_IME, "readFromScreen: accessibility service recovered")
-                        startScreenCapture()
+                        startScreenCapture(sessionId)
                     }
                 }
             }.start()
             return
         }
-        startScreenCapture()
+        startScreenCapture(sessionId)
     }
 
     /**
@@ -767,19 +1069,89 @@ class EmoReplyImeService : InputMethodService() {
         return EmoReplyReaderService.isReady()
     }
 
+    /**
+     * T06072：点击读屏后先展示预取草稿（同一输入连接内命中缓存）或两条模板兜底，
+     * 让用户不必等 OCR/生成完成才有可发内容；OCR 完成后由 [generateManual] 替换。
+     * 模板在“收到/好的”基础上保留可编辑性，不自动发送，仍由用户点选注入。
+     */
+    private fun hasValidPrefetch(): Boolean =
+        prefetchedText?.isNotEmpty() == true &&
+            prefetchedOutcome?.candidates?.isNotEmpty() == true &&
+            prefetchedSessionId == inputSessionId &&
+            prefetchedEditorIdentity == activeEditorIdentity &&
+            prefetchedEpoch == inputEpoch
+
+    private fun showPrefetchedOrTemplate() {
+        val cached = prefetchedOutcome?.takeIf {
+            hasValidPrefetch() && it.candidates.isNotEmpty()
+        }
+        if (cached != null) {
+            lastManualCandidates = cached.candidates
+            lastManualNotice = cached.notice
+            lastManualRequest = null
+            lastManualContextCount = prefetchedContextCount
+            candidateCol?.let { renderCandidates(it, cached.candidates) }
+            summaryView?.text = "预取草稿已就绪（${cached.candidates.size} 条），可直接选择"
+            Log.i(TAG_IME, "prefetch: cache shown at click count=${cached.candidates.size}")
+            return
+        }
+        val fallback = listOf(
+            Candidate("收到，我看一下", "模板", "模板兜底：上下文读取中，可先用"),
+            Candidate("好的，稍等", "模板", "模板兜底：上下文读取中，可先用"),
+        )
+        lastManualCandidates = fallback
+        lastManualNotice = "模板兜底"
+        lastManualRequest = null
+        lastManualContextCount = 0
+        candidateCol?.let { renderCandidates(it, fallback) }
+        summaryView?.text = "模板已就绪，正在读取上下文；完成后自动替换"
+        Log.i(TAG_IME, "prefetch: template shown at click count=${fallback.size}")
+    }
+
     /** 读屏主流程（服务就绪后调用）：收起遮挡 → 后台捕获 → 回填。 */
-    private fun startScreenCapture() {
+    private fun startScreenCapture(sessionId: Int = inputSessionId) {
+        if (sessionId != inputSessionId) {
+            Log.i(TAG_IME, "readFromScreen: stale session, skip capture")
+            return
+        }
+        // 新读屏任务开始，作废仍在跑的旧生成/读屏回调。
+        val taskId = ++asyncTaskId
+        // 读屏结果就是本会话的全部上下文：先丢弃上一个聊天留下的 history/candidates，
+        // 防止跨会话污染提示词，也避免生成完成前仍显示旧候选。
+        // T06072：预取缓存属于同一输入连接的上下文，读屏刷新时保留，供点击瞬间先展示。
+        resetManualSession("read-screen start", clearPrefetch = false)
+        generating = false
+        iconGeneratePanel?.alpha = 1f
         // T01251 FR-7.4 等待期提示；T01312 补齐分屏阶段进度：采集端每完成一屏发
         // ACTION_READ_PROGRESS 广播，这里注册接收器把文案更新为「已读第 N/M 屏…」，
         // 采集结束（含失败路径）注销，避免 receiver 泄漏。
         summaryView?.text = "读屏：正在读取聊天内容…"
+        // T06072：点击后先给可发草稿/明确提示，不让用户空等 OCR；OCR 完成后再替换。
+        showPrefetchedOrTemplate()
+        // T06072：已命中同一会话的预取草稿时，点击只做候选选择，不再重跑 OCR；
+        // 既满足“点击时只做选择”，也避免展开态下再收起 IME 把候选藏起来。
+        if (hasValidPrefetch()) {
+            readingScreen = false
+            Log.i(TAG_IME, "prefetch: hit, skip OCR and keep candidates")
+            return
+        }
         readingScreen = true
+        beginScreenCapture(sessionId, taskId)
+    }
+
+    /** T06072：启动采集。IME 未遮挡聊天区时保持面板可见，模板在等待期可点。 */
+    private fun beginScreenCapture(sessionId: Int, taskId: Int) {
+        if (!readingScreen || sessionId != inputSessionId) return
         val progressReceiver = registerReadProgressReceiver()
-        // T01135：IME 展开态（面板/候选占位）会遮挡聊天内容，导致 OCR 静默读不到。
-        // 读屏前临时收起输入法，OCR 完成后自动恢复回到聊天框。
         val needRestore = isImeCovering()
         if (needRestore) {
             Log.i(TAG_IME, "readFromScreen: hide IME during capture")
+            // T06072：收起输入法后模板不可点，给 3s 内可见的明确提示（不阻断 OCR）。
+            Toast.makeText(
+                this,
+                "正在读取上下文；可先回「收到，我看一下」",
+                Toast.LENGTH_LONG,
+            ).show()
             runCatching { requestHideSelf(0) }
         }
         Thread {
@@ -787,7 +1159,13 @@ class EmoReplyImeService : InputMethodService() {
                 if (needRestore) Thread.sleep(IME_HIDE_SETTLE_MS) // 等收起动画完成
                 var messages = EmoReplyReaderService.captureVisibleMessages()
                 var via = "节点树"
-                if (messages.isEmpty()) {
+                // 钉钉节点树只能拿到日期/占位符等少量 UI 文本（真机实测 rawHits=31，
+                // 过滤后仅剩时间分隔行），没有任何「对方：」行；此时不能拿残缺结果去生成，
+                // 直接回退截图 OCR，否则会判成「未读到对方消息」。
+                if (messages.none { it.startsWith("对方：") }) {
+                    if (messages.isNotEmpty()) {
+                        Log.i(TAG_IME, "readFromScreen: node tree has no other-side line, fallback to OCR")
+                    }
                     // T01343：读屏范围可配置（UxSettings.readScreens，默认 1 屏）——
                     // 当前屏 + 上滑 N-1 屏；T01291 默认值由 2 屏简化为 1 屏保持不变
                     messages = EmoReplyReaderService.captureMultiScreen(
@@ -798,18 +1176,27 @@ class EmoReplyImeService : InputMethodService() {
                 val result = messages
                 val source = via
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    readingScreen = false
                     progressReceiver?.let { runCatching { unregisterReceiver(it) } }
+                    if (sessionId != inputSessionId || taskId != asyncTaskId) {
+                        Log.i(TAG_IME, "readFromScreen: stale result dropped")
+                        return@post
+                    }
+                    readingScreen = false
                     if (needRestore) restoreImeAfterRead()
-                    applyReadResult(result, source)
+                    applyReadResult(result, source, sessionId, taskId)
                 }
             } catch (e: Exception) {
                 // T06062：采集异常同样必须回主线程落定 readingScreen 并注销 receiver，
                 // 否则读屏按钮会永久停在「正在读取」，后续点击全部无效。
-                Log.e(TAG_IME, "read screen failed: ${e.javaClass.simpleName}: ${e.message}", e)
+                Log.e(TAG_IME, "read screen failed: ${e.javaClass.simpleName}")
+                if (isDebuggable()) Log.e(TAG_IME, "read screen detail: ${e.message}", e)
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    readingScreen = false
                     progressReceiver?.let { runCatching { unregisterReceiver(it) } }
+                    if (sessionId != inputSessionId || taskId != asyncTaskId) {
+                        Log.i(TAG_IME, "readFromScreen: stale failure dropped")
+                        return@post
+                    }
+                    readingScreen = false
                     if (needRestore) restoreImeAfterRead()
                     summaryView?.text = "读屏失败：${e.javaClass.simpleName}"
                     Toast.makeText(
@@ -845,9 +1232,20 @@ class EmoReplyImeService : InputMethodService() {
         receiver
     }.onFailure { Log.w(TAG_IME, "register read-progress receiver failed", it) }.getOrNull()
 
-    /** T01135：IME 是否高到会遮挡聊天内容（展开态判定阈值见 EmoReplyReaderService）。 */
-    private fun isImeCovering(): Boolean =
-        (imeRootView?.height ?: 0) >= EmoReplyReaderService.IME_COVER_WINDOW_PX
+    /** T01135：IME 是否高到会遮挡聊天内容（展开态判定阈值见 EmoReplyReaderService）。
+     *  T06072：固定 900px 阈值只适用于 2340px 高屏；720×1280 模拟器上 616px 的 IME
+     *  仍会遮住聊天区，OCR 因此主动 abort。改为“固定阈值 + 屏高 35%”取小值。 */
+    private fun isImeCovering(): Boolean {
+        val imeHeight = imeRootView?.height ?: 0
+        val screenHeight = resources.displayMetrics.heightPixels
+        val threshold = minOf(
+            EmoReplyReaderService.IME_COVER_WINDOW_PX,
+            (screenHeight * 0.35f).toInt(),
+        )
+        val covering = imeHeight >= threshold
+        Log.i(TAG_IME, "readFromScreen: imeHeight=$imeHeight screen=$screenHeight threshold=$threshold covering=$covering")
+        return covering
+    }
 
     /** T01135：读屏后恢复输入法（切回 EmoReply 并重新 attach 输入框视图）。 */
     private fun restoreImeAfterRead() {
@@ -857,7 +1255,11 @@ class EmoReplyImeService : InputMethodService() {
     }
 
     /** 读屏结果回填（主线程）。 */
-    private fun applyReadResult(messages: List<String>, via: String) {
+    private fun applyReadResult(messages: List<String>, via: String, sessionId: Int, taskId: Int) {
+        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+            Log.i(TAG_IME, "applyReadResult: stale result dropped")
+            return
+        }
         if (messages.isEmpty()) {
             summaryView?.text = "读屏：未读到内容（确认聊天窗在前台且服务已开启）"
             Toast.makeText(
@@ -888,6 +1290,8 @@ class EmoReplyImeService : InputMethodService() {
             "已读取 ${messages.size} 条可见消息（$via），正在生成候选…",
             Toast.LENGTH_SHORT,
         ).show()
+        // 预取命中会在 startScreenCapture 入口直接 return，走不到这里；此处必须用
+        // 本次 OCR 文本重新生成，不能再复用旧 prefetchedOutcome（其状态字段也未同步）。
         generateManual()
     }
 
@@ -1135,8 +1539,11 @@ class EmoReplyImeService : InputMethodService() {
     private fun refreshInputPane(editing: Boolean = manualInput?.isFocused == true) {
         val text = manualInput?.text?.toString()?.trim().orEmpty()
         val lines = if (text.isEmpty()) emptyList() else text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-        val dual = !editing && lines.size > 1
-        Log.i(TAG_IME, "refreshInputPane editing=$editing lines=${lines.size} dual=$dual")
+        // PRD UI-07：200% 字体下双栏会把每条长消息折成多行，panel 高度可占半屏并挤掉候选卡。
+        // 大字体改回单栏 EditText（自身可纵向滚动），保证全文可达且不遮挡候选。
+        val largeFont = resources.configuration.fontScale >= 1.3f
+        val dual = !editing && lines.size > 1 && !largeFont
+        Log.i(TAG_IME, "refreshInputPane editing=$editing lines=${lines.size} dual=$dual largeFont=$largeFont")
         if (dual) {
             val half = (lines.size + 1) / 2
             leftPane?.text = lines.take(half).joinToString("\n")
@@ -1188,21 +1595,54 @@ class EmoReplyImeService : InputMethodService() {
         generating = true
         iconGeneratePanel?.alpha = 0.35f // T01122：生成中图标半透明（T01127 起 feedback 落在 ✨）
         summaryView?.text = "正在生成候选…"
+        val sessionId = inputSessionId
+        val taskId = ++asyncTaskId
+        val historySnapshot = manualHistory.toList()
         Thread {
             // T06062：线程内任何未捕获异常都会让 generating 永久保持 true（后续点击只提示
             // 「正在生成」）；这里做最后一道兜底，保证终态一定落定、用户能看到明确失败提示。
-            var outcome: PipelineOutcome? = null
+            var result: ManualPipelineResult? = null
             try {
-                outcome = runManualPipeline(current, turns)
+                result = runManualPipeline(current, turns, historySnapshot = historySnapshot)
             } catch (e: Exception) {
-                Log.e(TAG_IME, "manual pipeline failed: ${e.javaClass.simpleName}: ${e.message}", e)
+                if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                    Log.e(TAG_IME, "manual pipeline failed: ${e.javaClass.simpleName}: ${e.message}", e)
+                } else {
+                    Log.e(TAG_IME, "manual pipeline failed: ${e.javaClass.simpleName}")
+                }
             }
             mainHandler.post {
+                if (sessionId != inputSessionId || taskId != asyncTaskId) {
+                    Log.i(TAG_IME, "manual pipeline: stale result dropped")
+                    return@post
+                }
                 generating = false
                 iconGeneratePanel?.alpha = 1f
-                val result = outcome
-                if (result != null) {
-                    showManualOutcome(result)
+                val resolved = result
+                if (resolved != null) {
+                    applyManualPipelineResult(resolved)
+                    // T06072：读屏生成的完整候选作为预取缓存；同输入连接再次点读屏时可直接复用。
+                    if (isReadScreen) {
+                        prefetchedText = text
+                        prefetchedOutcome = resolved.outcome
+                        prefetchedContextCount = lastManualContextCount
+                        prefetchedSessionId = inputSessionId
+                        prefetchedEditorIdentity = activeEditorIdentity
+                        prefetchedEpoch = inputEpoch
+                        Log.i(
+                            TAG_IME,
+                            "prefetch: ready after OCR candidates=${resolved.outcome.candidates.size}",
+                        )
+                        // T06072 真机 24 条质量复核：仅 debug 包输出 base64 候选正文，避免正式包日志落正文。
+                        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                            val candidateB64 = android.util.Base64.encodeToString(
+                                resolved.outcome.candidates.joinToString("\n") { it.text }.toByteArray(),
+                                android.util.Base64.NO_WRAP,
+                            )
+                            Log.i(TAG_IME, "prefetch: candidate_b64=$candidateB64")
+                        }
+                    }
+                    showManualOutcome(resolved.outcome)
                 } else {
                     summaryView?.text = "生成失败：云端与本地模板均未返回候选"
                     Toast.makeText(
@@ -1238,16 +1678,22 @@ class EmoReplyImeService : InputMethodService() {
                 continue
             }
             val parsed = when {
-                t.startsWith("我：") || t.startsWith("我:") -> "我" to t.substringAfter(':').trim()
-                t.startsWith("对方：") || t.startsWith("对方:") -> "对方" to t.substringAfter(':').trim()
+                t.startsWith("我：") -> "我" to t.removePrefix("我：").trim()
+                t.startsWith("我:") -> "我" to t.removePrefix("我:").trim()
+                t.startsWith("对方：") -> "对方" to t.removePrefix("对方：").trim()
+                t.startsWith("对方:") -> "对方" to t.removePrefix("对方:").trim()
                 else -> "对方" to t
             }
-            if (parsed.second.isNotEmpty()) segments.last().add(parsed)
+            // 输入栏提示不是聊天内容；即便捕获层因折行/OCR 变形漏过，也不能让它成为 current。
+            if (parsed.second.isEmpty() || INPUT_BAR_HINT.matches(parsed.second)) continue
+            segments.last().add(parsed)
         }
         return segments
     }
 
-    /** 段内 current 解析：末行为我方发言时向前找最后一条对方发言（段内不跨段回溯）；无则 null。 */
+    /** 段内 current 解析：末行为我方发言时向前找最后一条对方发言（段内不跨段回溯）；无则 null。
+     *  后续我方消息不再塞进 history——否则 current 不是时序最后一条，模型会把「我：我后来说的话」
+     *  当成待回复内容（真机个人会话已复现）。 */
     private fun resolveCurrentTurn(
         seg: List<Pair<String, String>>,
     ): Pair<List<Pair<String, String>>, Pair<String, String>>? {
@@ -1255,8 +1701,8 @@ class EmoReplyImeService : InputMethodService() {
         if (last.first == "对方") return seg.dropLast(1) to last
         val idx = seg.indexOfLast { it.first == "对方" }
         if (idx < 0) return null
-        val hist = seg.toMutableList().apply { removeAt(idx) }
-        return hist to seg[idx]
+        // history 只保留 current 之前的对话，保持「current 是最后一条」的时序不变量。
+        return seg.take(idx) to seg[idx]
     }
 
     private fun splitDialogueTurns(
@@ -1274,11 +1720,22 @@ class EmoReplyImeService : InputMethodService() {
     }
 
     /** 与通知链路同一条管线（云端/桩 + 风险筛查 + 候选护栏）；manual=true 跳过意图闸。 */
+    private data class ManualPipelineResult(
+        val outcome: PipelineOutcome,
+        val current: Pair<String, String>,
+        val turns: List<Pair<String, String>>,
+        val notification: EmoNotification,
+        val relation: String,
+        val tone: Int,
+        val style: String,
+    )
+
     private fun runManualPipeline(
         current: Pair<String, String>,
         turns: List<Pair<String, String>>,
         exclude: List<String> = emptyList(), // T01158 FR-7.1：换一批排除项
-    ): PipelineOutcome {
+        historySnapshot: List<EmoNotification> = manualHistory.toList(),
+    ): ManualPipelineResult {
         // T01129：读屏内容已按侧别解析——current=最后一条对方发言，history 保留双方
         // 发言的 sender 标注（提示词渲染「我：/对方：」，生成感知完整对话上下文）
         val (curSender, curBody) = current
@@ -1291,7 +1748,7 @@ class EmoReplyImeService : InputMethodService() {
             title = "手动生成",
         )
         val style = GeneratorSettings.load(this).style
-        val history = manualHistory.toList() + turns.map { (sender, body) ->
+        val history = historySnapshot + turns.map { (sender, body) ->
             EmoNotification(
                 source = "manual",
                 timestamp = System.currentTimeMillis(),
@@ -1328,7 +1785,8 @@ class EmoReplyImeService : InputMethodService() {
             // 此前会穿透到生成线程，导致无候选且 generating 卡死。
             val notice = (e as? CloudLlmGenerator.CloudLlmException)?.userMessage
                 ?: "生成异常，已降级为本地模板"
-            Log.w(TAG_IME, "manual pipeline fallback: ${e.javaClass.simpleName}: ${e.message}")
+            Log.w(TAG_IME, "manual pipeline fallback: ${e.javaClass.simpleName}")
+            if (isDebuggable()) Log.w(TAG_IME, "manual pipeline fallback detail: ${e.message}")
             stubPipeline(style)
                 .handle(n, history, opts = ReplyOptions(manual = true, tone = tone,
                     exclude = exclude, scenario = scenario, purpose = purpose, favorites = favorites,
@@ -1347,19 +1805,31 @@ class EmoReplyImeService : InputMethodService() {
         } else {
             outcome
         }
-        return effective.also { result ->
-            // T01158 FR-7.1：记住本次请求，供「换一批」重跑（会话上下文不变）
-            lastManualRequest = current to turns
-            // T01350：暂存本次生成场景维度（关系/tone/风格），采纳/忽略时入三维统计
-            lastGenDim = Triple(genRelation, tone, genStyle)
-            // T01537：记住当前会话联系人（用于语气调节对话框预填）
-            lastContact = curSender?.takeIf { it.isNotBlank() && it != "我" && it != "对方" }
-            // 生成过一条即纳入会话上下文（无论是否命中风险提示），支撑多轮
-            manualHistory.add(n)
-            if (manualHistory.size > MANUAL_HISTORY_LIMIT) manualHistory.removeAt(0)
-            lastManualCandidates = result.candidates
-            lastManualNotice = result.notice
-        }
+        return ManualPipelineResult(
+            outcome = effective,
+            current = current,
+            turns = turns,
+            notification = n,
+            relation = genRelation,
+            tone = tone,
+            style = genStyle,
+        )
+    }
+
+    /** 只在主线程、当前 session/task 仍然有效时提交会话状态，避免后台旧任务污染新聊天。 */
+    private fun applyManualPipelineResult(result: ManualPipelineResult) {
+        // T01158 FR-7.1：记住本次请求，供「换一批」重跑（会话上下文不变）
+        lastManualRequest = result.current to result.turns
+        lastManualContextCount = result.turns.size + 1 // current + history
+        // T01350：暂存本次生成场景维度（关系/tone/风格），采纳/忽略时入三维统计
+        lastGenDim = Triple(result.relation, result.tone, result.style)
+        // T01537：记住当前会话联系人（用于语气调节对话框预填）
+        lastContact = result.current.first.takeIf { it.isNotBlank() && it != "我" && it != "对方" }
+        // 生成过一条即纳入会话上下文（无论是否命中风险提示），支撑多轮
+        manualHistory.add(result.notification)
+        if (manualHistory.size > MANUAL_HISTORY_LIMIT) manualHistory.removeAt(0)
+        lastManualCandidates = result.outcome.candidates
+        lastManualNotice = result.outcome.notice
     }
 
     /**
@@ -1393,35 +1863,26 @@ class EmoReplyImeService : InputMethodService() {
         return t
     }
 
-    /** T01243 FR-8.1：端侧优先（飞行/无网/隐私可用）→ 云端 → 均不可用返回 null 走桩。 */
-    private fun cloudPipeline(style: String): ReplyPipeline? {
+    /** T06072：端侧 LLM 已移除，仅云端生成；未配置云端时返回 null 走本地模板桩。 */
+    private fun cloudPipeline(style: String, candidates: Int = DEFAULT_CANDIDATES): ReplyPipeline? {
         val config = GeneratorSettings.load(this)
-        val onDeviceReady = GeneratorSettings.isOnDeviceReady(config)
         val cloudReady = GeneratorSettings.isCloudReady(config)
-        // 端侧后端就绪则优先：离线也能出候选，无需任何网络/密钥
-        if (onDeviceReady) {
-            MediaPipeOnDeviceGenerator.create(this, config.modelPath)
-                ?.let { gen ->
-                    Log.i(TAG_IME, "cloud: onDeviceReady=true cloudReady=$cloudReady backend=on-device")
-                    return ReplyPipeline(
-                        generator = gen::generate, style = style,
-                        persona = PersonaStore.get(this), kb = KnowledgeBase.get(this),
-                        emoji = UxSettings.emojiEnabled(this),
-                    )
-                }
-            // create 返回 null（模型加载失败）时继续尝试云端；日志保留诊断信号。
-            Log.w(TAG_IME, "cloud: onDevice load failed, cloudReady=$cloudReady")
-        }
         if (!cloudReady) {
-            Log.i(TAG_IME, "cloud: onDeviceReady=$onDeviceReady cloudReady=false backend=stub")
+            Log.i(TAG_IME, "cloud: cloudReady=false backend=stub")
             return null
         }
-        Log.i(TAG_IME, "cloud: onDeviceReady=$onDeviceReady cloudReady=true backend=cloud model=${config.model}")
-        val generator = CloudLlmGenerator(config.baseUrl, config.apiKey, config.model)
+        Log.i(TAG_IME, "cloud: cloudReady=true backend=cloud model=${config.model} candidates=$candidates")
+        val generator = CloudLlmGenerator(
+            config.baseUrl,
+            config.apiKey,
+            config.model,
+            candidates = candidates,
+        )
         return ReplyPipeline(
             generator = generator::generate, style = style,
             persona = PersonaStore.get(this), kb = KnowledgeBase.get(this),
             emoji = UxSettings.emojiEnabled(this), // T01159
+            expectedCandidates = candidates,
         )
     }
 
@@ -1443,7 +1904,7 @@ class EmoReplyImeService : InputMethodService() {
         val notice = lastManualNotice
         val count = lastManualCandidates?.size ?: 0
         return buildString {
-            append("手动生成（会话上下文 ${manualHistory.size} 条，候选 $count 条）")
+            append("手动生成（会话上下文 ${lastManualContextCount} 条，候选 $count 条）")
             if (notice != null) append("｜提示：$notice")
         }
     }
@@ -1545,13 +2006,33 @@ class EmoReplyImeService : InputMethodService() {
         generating = true
         iconGeneratePanel?.alpha = 0.35f
         summaryView?.text = "正在换一批（避开 ${exclude.size} 条旧候选）…"
+        val sessionId = inputSessionId
+        val taskId = ++asyncTaskId
+        val historySnapshot = manualHistory.toList()
         Thread {
-            val outcome = runManualPipeline(current, turns, exclude = exclude)
+            var result: ManualPipelineResult? = null
+            try {
+                result = runManualPipeline(current, turns, exclude = exclude, historySnapshot = historySnapshot)
+            } catch (e: Exception) {
+                Log.e(TAG_IME, "regenerate failed: ${e.javaClass.simpleName}")
+                if (isDebuggable()) Log.e(TAG_IME, "regenerate detail: ${e.message}", e)
+            }
             mainHandler.post {
+                if (sessionId != inputSessionId || taskId != asyncTaskId) {
+                    Log.i(TAG_IME, "regenerate: stale result dropped")
+                    return@post
+                }
                 generating = false
                 iconGeneratePanel?.alpha = 1f
-                showManualOutcome(outcome)
-                if (outcome.candidates.isEmpty()) {
+                val resolved = result
+                if (resolved == null) {
+                    summaryView?.text = "换一批失败：生成异常"
+                    Toast.makeText(this, "换一批失败，请稍后重试", Toast.LENGTH_LONG).show()
+                    return@post
+                }
+                applyManualPipelineResult(resolved)
+                showManualOutcome(resolved.outcome)
+                if (resolved.outcome.candidates.isEmpty()) {
                     Toast.makeText(this, "新候选与旧候选过于相似，请再换一次", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -1576,16 +2057,32 @@ class EmoReplyImeService : InputMethodService() {
                 generating = true
                 iconGeneratePanel?.alpha = 0.35f
                 summaryView?.text = "正在生成「$scenario」开场话术…"
+                val sessionId = inputSessionId
+                val taskId = ++asyncTaskId
                 Thread {
                     val outcome = try {
-                        (cloudPipeline("亲切") ?: stubPipeline("亲切"))
+                        (cloudPipeline("亲切", OPENING_CANDIDATES) ?: stubPipeline("亲切"))
                             .handleOpening(scenario)
                     } catch (e: CloudLlmGenerator.CloudLlmException) {
                         stubPipeline("亲切").handleOpening(scenario).copy(notice = e.userMessage)
+                    } catch (e: Exception) {
+                        // 不能只捕获 CloudLlmException：URI/JSON/配置等异常会让 generating 永远为 true。
+                        Log.w(TAG_IME, "opening failed: ${e.javaClass.simpleName}")
+                        if (isDebuggable()) Log.w(TAG_IME, "opening detail: ${e.message}", e)
+                        stubPipeline("亲切").handleOpening(scenario)
+                            .copy(notice = "生成异常，已降级为本地模板")
                     }
                     mainHandler.post {
+                        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+                            Log.i(TAG_IME, "opening: stale result dropped")
+                            return@post
+                        }
                         generating = false
                         iconGeneratePanel?.alpha = 1f
+                        lastManualCandidates = outcome.candidates
+                        lastManualNotice = outcome.notice
+                        lastManualContextCount = 0
+                        lastManualRequest = null
                         showManualOutcome(outcome)
                     }
                 }.start()
@@ -1607,9 +2104,15 @@ class EmoReplyImeService : InputMethodService() {
         rightPane?.setTextColor(ux.textPrimary)
         displayRow?.setBackgroundColor(ux.cardBg)
         manualInput?.apply {
-            setBackgroundColor(ux.cardBg)
+            // 不能只 setBackgroundColor：那会丢掉 inputFieldBackground 的描边/focus 状态。
+            background = inputFieldBackground(isFocused)
             setTextColor(ux.textPrimary)
             setHintTextColor(ux.textSecondary)
+        }
+        undoBar?.background = GradientDrawable().apply {
+            cornerRadius = dp(12).toFloat()
+            setColor(ux.surfaceVariant)
+            setStroke(dp(1), ux.border)
         }
         iconButtons.forEach { it.setColorFilter(ux.iconNormal) }
     }
@@ -1633,7 +2136,7 @@ class EmoReplyImeService : InputMethodService() {
             trow.addView(TextView(this).apply {
                 text = t.text.take(10) + if (t.text.length > 10) "…" else ""
                 textSize = 13f
-                setTextColor(ux.accent) // T01158 FR-9.1：暗色下原绿 #059669 偏暗
+                setTextColor(ux.accentText) // T01158 FR-9.1：暗色下原绿 #059669 偏暗
                 setPadding(dp(10), dp(8), dp(10), dp(8))
                 setOnClickListener {
                     hapticFeedback() // T01258 FR-7.7：注入成功 Haptic
@@ -1725,7 +2228,7 @@ class EmoReplyImeService : InputMethodService() {
         summaryView?.text = "正在生成「轻量回访」话术…"
         Thread {
             val outcome = try {
-                (cloudPipeline("亲切") ?: stubPipeline("亲切")).handleOpening("重连")
+                (cloudPipeline("亲切", OPENING_CANDIDATES) ?: stubPipeline("亲切")).handleOpening("重连")
             } catch (e: CloudLlmGenerator.CloudLlmException) {
                 stubPipeline("亲切").handleOpening("重连").copy(notice = e.userMessage)
             }
@@ -1745,29 +2248,73 @@ class EmoReplyImeService : InputMethodService() {
             ?.let { splitRationale(it).first }
             ?.takeIf { it.isNotBlank() }
             ?: text
-        currentInputConnection?.commitText(safe, 1)
+        val committed = runCatching {
+            currentInputConnection?.commitText(safe, 1) ?: false
+        }.getOrDefault(false)
+        if (!committed) {
+            lastCommittedLen = 0
+            lastCommittedText = null
+            Toast.makeText(this, "插入失败，请重试", Toast.LENGTH_SHORT).show()
+            return
+        }
         // T01112：记录注入长度供「↩ 撤回」一次有效回删
         lastCommittedLen = safe.length
+        lastCommittedText = safe
+        showUndoBar()
+    }
+
+    /** PRD CX-08：插入成功后浮出 3 秒撤销条；重复插入会重置计时。 */
+    private fun showUndoBar() {
+        val bar = undoBar ?: return
+        mainHandler.removeCallbacks(hideUndoBarTask)
+        bar.visibility = View.VISIBLE
+        bar.alpha = 0f
+        bar.translationY = dp(4).toFloat()
+        bar.animate().alpha(1f).translationY(0f).setDuration(160).start()
+        mainHandler.postDelayed(hideUndoBarTask, 3000)
     }
 
     /** T01112：撤回最近一次注入——deleteSurroundingText 回删（一次有效；键盘重开/切输入框重置防误删）。 */
     private fun undoLastCommit() {
+        mainHandler.removeCallbacks(hideUndoBarTask)
+        undoBar?.visibility = View.GONE
         if (lastCommittedLen <= 0) {
             Toast.makeText(this, "没有可撤回的注入", Toast.LENGTH_SHORT).show()
             return
         }
         val ic = currentInputConnection
-        if (ic == null || !ic.deleteSurroundingText(lastCommittedLen, 0)) {
-            Toast.makeText(this, "撤回失败（输入框可能已失焦或内容已变动）", Toast.LENGTH_SHORT).show()
+        val expected = lastCommittedText
+        // InputConnection 可能在失焦后被宿主失效；getTextBeforeCursor 会抛 IllegalStateException。
+        val before = runCatching {
+            if (expected != null) ic?.getTextBeforeCursor(lastCommittedLen, 0)?.toString() else null
+        }.getOrNull()
+        if (ic == null || expected == null || before != expected) {
+            Toast.makeText(this, "无法撤回：输入框内容已变动", Toast.LENGTH_SHORT).show()
             lastCommittedLen = 0
+            lastCommittedText = null
+            return
+        }
+        val deleted = runCatching { ic.deleteSurroundingText(lastCommittedLen, 0) }.getOrDefault(false)
+        if (!deleted) {
+            Toast.makeText(this, "撤回失败（输入框可能已失焦）", Toast.LENGTH_SHORT).show()
+            lastCommittedLen = 0
+            lastCommittedText = null
             return
         }
         Toast.makeText(this, "已撤回上次注入（$lastCommittedLen 字）", Toast.LENGTH_SHORT).show()
         lastCommittedLen = 0
+        lastCommittedText = null
     }
 
     /** T01158 FR-9.1：色值可缺省——缺省即取当前主题（亮/暗）配色。 */
     private fun hex(color: Int): String = String.format("#%06X", 0xFFFFFF and color)
+
+    private fun inputFieldBackground(focused: Boolean): GradientDrawable =
+        GradientDrawable().apply {
+            cornerRadius = dp(12).toFloat()
+            setColor(ux.cardBg)
+            setStroke(dp(1), if (focused) ux.focus else ux.border)
+        }
 
     private fun pill(text: String, bgHex: String? = null, fgHex: String? = null): TextView =
         TextView(this).apply {

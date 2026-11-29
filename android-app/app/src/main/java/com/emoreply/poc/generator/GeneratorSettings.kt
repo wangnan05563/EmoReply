@@ -2,7 +2,6 @@ package com.emoreply.poc.generator
 
 import android.content.Context
 import android.content.SharedPreferences
-import java.io.File
 
 /**
  * 云端生成配置：密钥管理方案采用「用户运行时自填 + 本机 SharedPreferences 私有存储」。
@@ -19,10 +18,6 @@ object GeneratorSettings {
         val apiKey: String = "",
         val model: String = "",
         val style: String = DEFAULT_STYLE,
-        // T01243 FR-8.1：端侧离线后端开关与模型来源（.task 路径 + 首下 URL）
-        val onDevice: Boolean = false,
-        val modelPath: String = "",
-        val modelUrl: String = "",
     )
 
     /** FR-3.2（REQ-009）：四种语气风格，可切换且互异。 */
@@ -35,9 +30,6 @@ object GeneratorSettings {
     private const val KEY_API_KEY = "api_key"
     private const val KEY_MODEL = "model"
     private const val KEY_STYLE = "style"
-    private const val KEY_ON_DEVICE = "on_device"
-    private const val KEY_MODEL_PATH = "model_path"
-    private const val KEY_MODEL_URL = "model_url"
 
     private const val DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
     private const val DEFAULT_MODEL = "deepseek-chat"
@@ -50,9 +42,6 @@ object GeneratorSettings {
             apiKey = p.getString(KEY_API_KEY, "").orEmpty(),
             model = p.getString(KEY_MODEL, DEFAULT_MODEL).orEmpty(),
             style = p.getString(KEY_STYLE, DEFAULT_STYLE).orEmpty().ifBlank { DEFAULT_STYLE },
-            onDevice = p.getBoolean(KEY_ON_DEVICE, false),
-            modelPath = p.getString(KEY_MODEL_PATH, "").orEmpty(),
-            modelUrl = p.getString(KEY_MODEL_URL, "").orEmpty(),
         )
     }
 
@@ -63,9 +52,6 @@ object GeneratorSettings {
             .putString(KEY_API_KEY, config.apiKey.trim())
             .putString(KEY_MODEL, config.model.trim())
             .putString(KEY_STYLE, config.style.trim())
-            .putBoolean(KEY_ON_DEVICE, config.onDevice)
-            .putString(KEY_MODEL_PATH, config.modelPath.trim())
-            .putString(KEY_MODEL_URL, config.modelUrl.trim())
             .apply()
     }
 
@@ -81,10 +67,6 @@ object GeneratorSettings {
     /** 配置完整（启用且 baseUrl / apiKey / model 均非空）才走云端，否则一律回退桩。 */
     fun isCloudReady(config: LlmConfig): Boolean =
         config.enabled && config.baseUrl.isNotBlank() && config.apiKey.isNotBlank() && config.model.isNotBlank()
-
-    /** T01243 FR-8.1：端侧后端就绪 = 开关打开且 .task 模型文件真实存在。 */
-    fun isOnDeviceReady(config: LlmConfig): Boolean =
-        config.onDevice && config.modelPath.isNotBlank() && File(config.modelPath).isFile
 
     // ===== T01147：精简模式（隐藏 IME 的消息内容框与汇总提示框）=====
 
