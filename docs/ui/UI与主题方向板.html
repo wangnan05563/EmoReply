@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EmoReply UI 与主题方向板</title>
+<style>
+  :root{
+    --page:#eef2f8;
+    --surface:#ffffff;
+    --surface-2:#f7f9fc;
+    --text:#1f2937;
+    --muted:#6b7280;
+    --line:#d9e0ea;
+    --brand:#08275e;
+    --accent:#2563eb;
+    --accent-soft:#eaf1ff;
+    --teal:#21afaf;
+    --ok:#3b6d11;
+    --warn:#854f0b;
+    --radius:18px;
+    --shadow:0 18px 50px rgba(8,39,94,.10);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 480px at 8% -10%, rgba(33,175,175,.16), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(37,99,235,.12), transparent 55%),
+      var(--page);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","Noto Sans SC",sans-serif;
+    line-height:1.55;
+  }
+  .page{max-width:1220px;margin:0 auto;padding:44px 28px 60px}
+  header{max-width:900px;margin-bottom:30px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--brand);font-weight:700;
+    background:rgba(8,39,94,.06);border:1px solid rgba(8,39,94,.12);
+    padding:8px 12px;border-radius:999px;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+  h1{
+    margin:16px 0 10px;
+    font-size:clamp(30px,4vw,46px);
+    line-height:1.16;
+    color:var(--brand);
+    letter-spacing:-.02em;
+  }
+  header p{margin:0;color:var(--muted);font-size:16px;max-width:800px}
+  .principles{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .principles span{
+    font-size:13px;color:var(--brand);
+    background:#fff;border:1px solid rgba(8,39,94,.10);
+    padding:7px 11px;border-radius:999px;
+    box-shadow:0 2px 8px rgba(8,39,94,.04);
+  }
+  .compare{
+    display:grid;grid-template-columns:1fr 1fr;gap:14px;
+    margin:26px 0 8px;
+  }
+  .compare div{
+    background:rgba(255,255,255,.72);
+    border:1px solid rgba(8,39,94,.08);
+    border-radius:14px;padding:14px 16px;
+    font-size:13px;color:var(--muted);
+  }
+  .compare b{display:block;color:var(--brand);font-size:13px;margin-bottom:4px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;margin-top:22px}
+  .panel{
+    background:rgba(255,255,255,.72);
+    border:1px solid rgba(8,39,94,.08);
+    border-radius:26px;
+    padding:18px 18px 24px;
+    box-shadow:var(--shadow);
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:2px 4px 16px;
+  }
+  .panel-head strong{font-size:15px;color:var(--brand)}
+  .panel-head em{font-style:normal;font-size:12px;color:var(--muted)}
+  .phone-wrap{display:flex;justify-content:center}
+  .phone{
+    width:360px;max-width:100%;
+    background:#f4f6fa;
+    border:1px solid #cfd8e6;
+    border-radius:34px;
+    padding:10px 10px 12px;
+    box-shadow:0 24px 60px rgba(8,39,94,.18);
+  }
+  .statusbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 12px 4px;font-size:11px;color:#475569;
+  }
+  .statusicons{display:flex;gap:5px;align-items:center}
+  .statusicons i{display:block;width:13px;height:8px;border-radius:2px;background:#94a3b8}
+  .statusicons i:first-child{width:14px;border-radius:50%;height:14px;background:#cbd5e1}
+  .ime{
+    background:#fff;border-radius:24px;padding:12px;
+    border:1px solid #e2e8f0;
+    min-height:560px;
+    display:flex;flex-direction:column;
+    gap:10px;
+  }
+  .ctxline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ctx{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;line-height:1;
+    color:#334155;background:#f1f5f9;
+    border:1px solid #e2e8f0;
+    padding:7px 9px;border-radius:999px;
+    white-space:nowrap;
+  }
+  .chip.accent{color:#1d4ed8;background:#eaf1ff;border-color:#dbe7ff}
+  .chip.teal{color:#0f766e;background:#e9fbfa;border-color:#c9f3ef}
+  .tiny{font-size:11px;color:#64748b}
+  .candidate-list{display:flex;flex-direction:column;gap:8px;flex:1}
+  .cand{
+    border:1px solid #e2e8f0;
+    background:#fff;
+    border-radius:16px;
+    padding:12px 12px 10px;
+    transition:border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .cand:hover{border-color:#b9ccf9;transform:translateY(-1px)}
+  .cand.selected{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px rgba(37,99,235,.08)}
+  .cand-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .style{font-size:11px;font-weight:700;letter-spacing:.02em}
+  .style.empathy{color:#0f766e}
+  .style.action{color:#1d4ed8}
+  .style.boundary{color:#854f0b}
+  .cand-body{font-size:15px;line-height:1.5;color:#1f2937;margin:0 0 7px}
+  .reason{
+    border-top:1px dashed #e2e8f0;padding-top:7px;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  }
+  .reason p{margin:0;font-size:11.5px;line-height:1.45;color:#64748b}
+  .risk{font-size:10.5px;color:#3b6d11;background:#f0f7e8;border:1px solid #dcebd0;border-radius:999px;padding:4px 7px;white-space:nowrap}
+  .more{font-size:10.5px;color:#94a3b8;white-space:nowrap}
+  .actions{display:flex;align-items:center;gap:7px;padding-top:2px}
+  .btn{
+    border:0;border-radius:12px;min-height:38px;padding:0 13px;
+    font-size:12px;font-weight:700;font-family:inherit;
+    cursor:pointer;white-space:nowrap;
+  }
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 6px 14px rgba(37,99,235,.22)}
+  .btn.ghost{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0}
+  .btn.icon{width:38px;padding:0;display:grid;place-items:center;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+  .btn.icon svg{width:15px;height:15px}
+  .keyboard{margin-top:2px;border-top:1px solid #e2e8f0;padding-top:8px}
+  .krow{display:flex;gap:5px;justify-content:center;margin-bottom:5px}
+  .key{height:28px;flex:1;max-width:26px;border-radius:7px;background:#f1f5f9;border:1px solid #e2e8f0}
+  .key.wide{max-width:46px}
+  .key.space{max-width:150px}
+  .desktop{
+    width:380px;max-width:100%;margin:0 auto;
+    background:#fff;border:1px solid #dbe3ef;border-radius:18px;
+    overflow:hidden;box-shadow:0 24px 60px rgba(8,39,94,.16);
+  }
+  .dbar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+  .dbar strong{font-size:13px;color:var(--brand)}
+  .dbar .live{font-size:10px;color:#0f766e;background:#e9fbfa;border:1px solid #c9f3ef;padding:4px 7px;border-radius:999px}
+  .dcontext{padding:12px 14px 6px;display:flex;gap:6px;flex-wrap:wrap}
+  .dcands{padding:6px 12px 10px;display:flex;flex-direction:column;gap:8px}
+  .dactions{display:flex;gap:7px;padding:10px 12px 14px;border-top:1px solid #e2e8f0;background:#fbfcfe}
+  .dactions .btn.primary{flex:1}
+  .note{font-size:11px;color:#94a3b8;padding:0 14px 12px;line-height:1.5}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:34px 4px 14px}
+  .section-head h2{margin:0;font-size:22px;color:var(--brand);letter-spacing:-.01em}
+  .section-head p{margin:0;font-size:12px;color:var(--muted);max-width:640px;text-align:right}
+  .theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .theme{
+    background:#fff;border:1px solid rgba(8,39,94,.08);border-radius:18px;
+    padding:14px;box-shadow:0 8px 22px rgba(8,39,94,.05);
+  }
+  .theme h3{margin:0 0 3px;font-size:14px;color:#0f172a}
+  .theme p{margin:0 0 12px;font-size:11px;color:var(--muted);min-height:32px}
+  .swatches{display:flex;gap:5px;margin-bottom:10px}
+  .swatches span{height:34px;flex:1;border-radius:8px;border:1px solid rgba(0,0,0,.04)}
+  .theme small{font-size:10px;color:#94a3b8;display:block}
+  .spec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .spec{
+    background:#fff;border:1px solid rgba(8,39,94,.08);border-radius:14px;padding:14px;
+  }
+  .spec strong{display:block;font-size:12px;color:var(--brand);margin-bottom:4px}
+  .spec span{font-size:12px;color:var(--muted)}
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid rgba(8,39,94,.10);display:flex;justify-content:space-between;gap:20px;color:#94a3b8;font-size:11px}
+  @media (max-width:1080px){
+    .theme-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:900px){
+    .grid-2{grid-template-columns:1fr}
+    .compare{grid-template-columns:1fr}
+    .section-head p{text-align:left}
+  }
+  @media (max-width:640px){
+    .page{padding:26px 16px 40px}
+    .panel{padding:14px 12px 18px;border-radius:20px}
+    .phone{width:100%;border-radius:28px}
+    .ime{min-height:0}
+    .theme-grid,.spec-grid{grid-template-columns:1fr}
+    footer{flex-direction:column;gap:6px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="eyebrow"><span class="dot"></span> EmoReply · 竞品调研配套概念稿</div>
+    <h1>把“候选”做成一张<br>可解释的决策卡</h1>
+    <p>基于 GitHub 同类产品调研，给 Android 输入法与桌面悬浮窗一个统一的改造方向：正文先行、理由可展开、状态可见、动作单一。以下是方向稿，不是最终视觉稿。</p>
+    <div class="principles">
+      <span>内容先行</span><span>单一主动作</span><span>渐进披露</span><span>状态可见</span><span>跨端同义</span>
+    </div>
+    <div class="compare">
+      <div><b>从</b>正文使用强调色 · 理由 10sp · 3:1 分栏截断 · 5 个无标签图标 · 固定 230dp</div>
+      <div><b>到</b>正文主色 16sp · 理由 12sp 可展开 · 状态条 + 候选卡 · 底部主次动作 · 自适应高度</div>
+    </div>
+  </header>
+
+  <section class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><strong>Android IME · 候选面板</strong><em>窄屏 / 单手可达</em></div>
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="statusbar"><span>9:41</span><span class="statusicons"><i></i><i></i><i></i></span></div>
+          <div class="ime">
+            <div class="ctxline">
+              <div class="ctx">
+                <span class="chip">微信 · 尹宏延</span>
+                <span class="chip accent">6 条上下文</span>
+              </div>
+              <span class="tiny">自动 · 轻松</span>
+            </div>
+
+            <div class="candidate-list">
+              <div class="cand selected">
+                <div class="cand-top"><span class="style empathy">共情</span><span class="tiny">推荐</span></div>
+                <p class="cand-body">听起来你这两天真的挺累的。要不要先说说，最卡的是哪件事？</p>
+                <div class="reason"><p>先接住情绪，再给一个低压力邀请</p><span class="risk">低压力</span></div>
+              </div>
+              <div class="cand">
+                <div class="cand-top"><span class="style action">行动</span><span class="tiny">可直接发</span></div>
+                <p class="cand-body">如果今晚不想展开，可以先回一句“我在，明天再聊”，给对方一个确定的回应。</p>
+                <div class="reason"><p>用具体下一步降低对方的不确定感</p><span class="more">展开 ›</span></div>
+              </div>
+              <div class="cand">
+                <div class="cand-top"><span class="style boundary">边界</span><span class="tiny">克制</span></div>
+                <p class="cand-body">这件事我可以帮你梳理，但最终决定还是你来定。我们先列清楚利弊，好吗？</p>
+                <div class="reason"><p>保留支持，但不替对方做决定</p><span class="more">展开 ›</span></div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn primary">换一批 ↻</button>
+              <button class="btn ghost">手动输入</button>
+              <button class="btn icon" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+            </div>
+
+            <div class="keyboard" aria-hidden="true">
+              <div class="krow"><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span></div>
+              <div class="krow"><span class="key wide"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key wide"></span></div>
+              <div class="krow"><span class="key wide"></span><span class="key space"></span><span class="key wide"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><strong>Desktop · 悬浮窗</strong><em>紧凑 / 任务态</em></div>
+      <div class="desktop">
+        <div class="dbar"><strong>EmoReply</strong><span class="live">已连接 · 1.2s</span></div>
+        <div class="dcontext">
+          <span class="chip">微信 · 尹宏延</span><span class="chip accent">6 条上下文</span><span class="chip teal">自动 · 轻松</span>
+        </div>
+        <div class="dcands">
+          <div class="cand selected">
+            <div class="cand-top"><span class="style empathy">共情</span><span class="tiny">DeepSeek</span></div>
+            <p class="cand-body">听起来你这两天真的挺累的。要不要先说说，最卡的是哪件事？</p>
+            <div class="reason"><p>先接住情绪，再给一个低压力邀请</p><span class="risk">低压力</span></div>
+          </div>
+          <div class="cand">
+            <div class="cand-top"><span class="style action">行动</span><span class="tiny">DeepSeek</span></div>
+            <p class="cand-body">如果今晚不想展开，可以先回一句“我在，明天再聊”，给对方一个确定的回应。</p>
+            <div class="reason"><p>用具体下一步降低对方的不确定感</p><span class="more">展开 ›</span></div>
+          </div>
+        </div>
+        <div class="dactions">
+          <button class="btn primary">回填到输入框</button>
+          <button class="btn ghost">复制</button>
+          <button class="btn ghost">换一批</button>
+        </div>
+        <div class="note">替换前预览，回填后 3 秒内可撤销；失败回退剪贴板。</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>主题家族</h2><p>每套都是完整 surface / text / accent，不是只换一个强调色。Glass 必须保底不透明。</p></div>
+    <div class="theme-grid">
+      <div class="theme">
+        <h3>Quiet Blue <span class="chip" style="font-size:10px;padding:4px 6px">默认</span></h3>
+        <p>品牌深蓝 + 青，冷静、可信；适合作为主品牌与默认主题。</p>
+        <div class="swatches">
+          <span style="background:#08275e"></span><span style="background:#21afaf"></span><span style="background:#f4f6fa"></span><span style="background:#2563eb"></span>
+        </div>
+        <small>#08275E · #21AFAF · #F4F6FA · #2563EB</small>
+      </div>
+      <div class="theme">
+        <h3>Warm Sand</h3>
+        <p>暖中性底 + 低饱和棕橙，降低“AI 冷感”，适合生活与情感场景。</p>
+        <div class="swatches">
+          <span style="background:#4a3b2e"></span><span style="background:#c98b5f"></span><span style="background:#faf6f0"></span><span style="background:#8a5a3b"></span>
+        </div>
+        <small>#4A3B2E · #C98B5F · #FAF6F0 · #8A5A3B</small>
+      </div>
+      <div class="theme">
+        <h3>Glass</h3>
+        <p>半透明键盘与悬浮窗，仅用于支持模糊的桌面端和部分 Android 版本。</p>
+        <div class="swatches">
+          <span style="background:linear-gradient(135deg,#e8f4f4,#ffffff);border:1px solid #bcd7d7"></span><span style="background:rgba(33,175,175,.32);border:1px solid #9ed4d4"></span><span style="background:rgba(255,255,255,.75);border:1px solid #dbe7ea"></span><span style="background:#0f766e"></span>
+        </div>
+        <small>半透明 · 背景模糊 · 保底不透明</small>
+      </div>
+      <div class="theme">
+        <h3>Ink</h3>
+        <p>高对比 / E-Ink，目标 WCAG AAA 7:1，适合户外、长辈与无障碍场景。</p>
+        <div class="swatches">
+          <span style="background:#111111"></span><span style="background:#ffffff;border:1px solid #d9d9d9"></span><span style="background:#ffd400"></span><span style="background:#f5f5f5;border:1px solid #d9d9d9"></span>
+        </div>
+        <small>#111111 · #FFFFFF · #FFD400 · #F5F5F5</small>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>组件基线</h2><p>同一套令牌在 Android、IME 与桌面三端同义；先修层级，再谈美化。</p></div>
+    <div class="spec-grid">
+      <div class="spec"><strong>候选卡</strong><span>圆角 16dp · 内边距 14dp · 正文 16/24sp · 理由 12/18sp</span></div>
+      <div class="spec"><strong>状态条</strong><span>上下文 · 模型 · 语气 · 隐私状态，始终可见但不抢正文</span></div>
+      <div class="spec"><strong>动作</strong><span>每屏一个主行动；按钮 48dp；次动作降为 ghost</span></div>
+      <div class="spec"><strong>面板高度</strong><span>≤ 45% 屏；同屏至少 3 条候选；大字体自适应</span></div>
+      <div class="spec"><strong>动效</strong><span>120 / 200 / 300ms；支持“减少动效”；不做无意义弹跳</span></div>
+      <div class="spec"><strong>对比度</strong><span>正文 ≥ 4.5:1；大字 ≥ 3:1；Ink 主题目标 7:1</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>概念稿 · 2026-11-21 · 用于方向讨论，不作为最终视觉验收</span>
+    <span>配套报告：EmoReply 同类产品调研与优化需求报告</span>
+  </footer>
+</div>
+</body>
+</html>

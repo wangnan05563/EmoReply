@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026-11-29 — 会话代码走查与 P0/P1 修复
+
+- 新增 `docs/会话代码走查_2026-11-29.md`：对本次会话 `android-app` 21 个文件、1176 insertions / 869 deletions 做静态走查，列出 5 个 P0、11 个 P1 与测试建议；结论为不能直接作为正式 release 验收。
+- 新增 `docs/会话代码走查修复记录_2026-11-29.md` 并登记 `docs/README.md`：本轮已落 5 个 P0 与 10 个 P1 补丁；M-6（钉钉节点时间分隔行）保留未修。
+- 关键修复：IME 增加 `inputEpoch`，预取缓存跨聊天失效；钉钉 OCR 姓名剥离只认已知头像昵称、独立短行需有紧邻正文才删除；姓名标签与正文按邻近关系写 `sideHints`，节点几何不再覆盖显式侧别；钉钉 `X说` 只解析 `content-desc`；真机复测发现 `selfNames` 为空时通用节点路径会把发送者标签、`[加油]奋斗中` 状态、`回复` 按钮和正文重复带入结果，二次修正为“结构化 `X说` 行优先 + 头像昵称单独收集 + 无昵称时几何兜底”，最终只保留正文。
+- P1：MNN 拒绝 `.onnx` 自定义路径；`PaddleOcrEngine.close()` 超时改 pending 补释放并在后台调用；撤销条跨输入框清理；主题重刷保留输入框描边；钉钉判侧补 `SideStats`；backend 白名单/缓存上限；开场线程兜底 `Exception`；Stub 理由前缀剥离；删除不可达预取分支；release 异常日志脱敏。
+- 验证：`:app:compileDebugKotlin`、`:ppocr-sdk:compileDebugKotlin`、`:app:assembleDebug`、`:app:assembleRelease` 均 `BUILD SUCCESSFUL`；二次修正后 Debug APK 60,202,534 B（SHA-256 `291613210662FE3038F6A5A4FB3113F390AF70F49A15B3C9D3EE236105C183FC`），SM-G9980 `adb install -r` 成功；钉钉真机读屏由 13 条噪声变为 1 条正确上下文，“青岛内部小分队”保留“这几个/是不是/没换到”三条短消息，A→B→A 切聊天不复用候选；release APK 50,461,357 B（SHA-256 `6D76941EFDFDAEE0C79CF7676CD282B55A521CE3A1A14A0CB216CB0117A1F1BB`，unsigned、未装）。M-6 经真机确认时间分隔符不在钉钉无障碍节点树中，节点层无法补，实验代码已回退；详见修复记录。
+
+## 2026-11-27 — docs 过程文档清理与归档
+
+- `docs/` 从 400+ 个混合文件收敛为 35 个文件（约 1.71 MB）：保留规格、架构、技术评估、质量验收、未实现 PRD 与 DEMO；新增 `README.md` 索引。
+- 473 个过程文件（约 73.1 MB）已移至 `.tmp/docs-archive-2026-11-27/docs/`，含截图、logcat、UI dump、构建日志、原始 JSON/脚本、MNN 模型与样本图、重复调研报告；完整清单见归档目录 `ARCHIVE-MANIFEST.txt`。
+- 保留的高价值验收/评估文档：`R1-验收记录_2026-11-22.md`、`T06087-release-acceptance-2026-11-26.md`、`T06087-MNN后端接入与12张真实截图复核_2026-11-25.md`、`质量治理与构建验收_2026-11-14.md`；MNN round2/round3 与 ORT 对照结果保留在 `evidence/T06087/results/`。
+
 ## 2026-11-13 — 端侧 LLM 纠错 POC：选型修正 + 评测骨架（T05730，T05725 阶段 4）
 
 - **运行时选型修正（推翻 T05725 报告 §4.2 一处判断）**：MediaPipe GenAI 的 LLM Inference API **已原生支持多模态提示**（文本+图像输入，Gemma 3n E2B/E4B 变体，Android API 官方文档明确）——项目无需换 LiteRT/llama.cpp 运行时，升级 `tasks-genai`（现 0.10.35）+ 首次下载 Gemma 3n `.task` 即可；端侧基建与现有 `MediaPipeOnDeviceGenerator` 同栈。Gemma 3n E2B INT4 约 1.5GB 模型 / 6GB RAM 门槛 / 视觉编码+prefill 数秒的约束不变，「异步、用户显式触发、默认关闭」设计维持。
@@ -95,7 +109,7 @@
 
 ### 审计与留痕
 - `cleanup-logs/cleanup-targets.txt` 追加 round4 执行段（逐文件 size + sha256，≥1MB 用 `P:` 采样指纹）。
-- 报告：[cleanup-report-20261031.md](../cleanup-logs/cleanup-report-20261031.md) 与同名 `.json`。
+- 报告：`cleanup-report-20261031.md` 与同名 `.json`（历史清理记录，原 `cleanup-logs/` 已归档，不在文档区）。
 
 ### 配置漂移（清理后已修复，2026-10-31）
 - `git_integration.enabled` → `true`：仓库已于 2026-10-18 初始化；`auto_commit` 仍为 `false`，不自动提交。

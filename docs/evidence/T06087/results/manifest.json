@@ -1,0 +1,110 @@
+[
+  {
+    "id": "group-01",
+    "image": "group-01.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-003",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-02",
+    "image": "group-02.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-004",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-03",
+    "image": "group-03.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-005",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-04",
+    "image": "group-04.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-009",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-05",
+    "image": "group-05.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-013",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-06",
+    "image": "group-06.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-017",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-07",
+    "image": "group-07.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-018",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-08",
+    "image": "group-08.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-023",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-09",
+    "image": "group-09.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-039",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-10",
+    "image": "group-10.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-040",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-11",
+    "image": "group-11.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-045",
+    "cropTop": 0,
+    "cropBottom": 0
+  },
+  {
+    "id": "group-12",
+    "image": "group-12.png",
+    "style": "unknown",
+    "scenario": "real-public-group-chat",
+    "source_sample": "real-046",
+    "cropTop": 0,
+    "cropBottom": 0
+  }
+]
