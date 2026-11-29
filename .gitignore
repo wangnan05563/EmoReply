@@ -17,6 +17,9 @@ release/
 # APK/AAB 与中间签名物
 *.apk
 *.aab
+# MNN 实验模型与 JNI 库由本地下载/转换，调试源码仍单独入库
+android-app/ppocr-sdk/src/debug/assets/models/mnn/*.mnn
+android-app/ppocr-sdk/src/debug/jniLibs/
 
 # Desktop（Electron + electron-builder）
 desktop-app/node_modules/
@@ -59,6 +62,7 @@ brand/_source/agnes-config.yaml
 # ---------- 日志 / 临时 / 清理残留 ----------
 *.log
 tmp/
+.tmp/
 cleanup-logs/
 .cleanup-quarantine/
 # 一键发布自动生成的发布说明占位符（正式发布前由人工替换为正式说明）
