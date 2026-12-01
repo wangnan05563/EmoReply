@@ -21,6 +21,7 @@ import android.widget.RadioGroup
 import android.widget.Toast
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,6 +35,7 @@ import com.emoreply.poc.store.PersonaStore
 import com.emoreply.poc.store.ReplyStore
 import com.emoreply.poc.store.UxSettings
 import com.emoreply.poc.update.UpdateManager
+import com.emoreply.poc.util.applySystemBarInsetsPadding
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -54,9 +56,12 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var downloading = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // T06841：内容延伸至系统栏区域，再由根布局按 insets 让出安全区（不再硬编码状态栏高度）
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         applyNightMode() // T01158 FR-9.1：暗色档位必须在 setContentView 前落到 Delegate
         setContentView(R.layout.activity_main)
+        findViewById<View>(R.id.rootMain).applySystemBarInsetsPadding()
         tvLast = findViewById(R.id.tvLast)
         applyAmoledBlack() // FR-9.1：AMOLED 纯黑窗口底色（仅深色生效）
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- T03722：首启走马灯容器——轮播页 + 分页圆点 + 跳过/下一步 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootOnboarding"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">

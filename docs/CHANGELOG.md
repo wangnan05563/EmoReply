@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026-12-01 — Android 全面屏安全区适配（T06841）
+
+- 根因：`targetSdk 35` + Android 15 强制 edge-to-edge，`activity_main` / `activity_onboarding` 均未消费 `WindowInsets`，顶部内容压到状态栏（实测 102px）、底部按钮压到导航栏（实测 168px）。
+- 新增 `util/SystemBarInsets.kt` 的 `View.applySystemBarInsetsPadding()`：原始 padding 只读取一次后叠加 insets（旋转/分屏/键盘重复回调不累加）；顶部与左右取 `systemBars + displayCutout`，底部取 `systemBars` 与 `ime` 的较大值（软键盘弹出时以键盘高度为准）；insets 原样下传，子控件仍可自行消费。
+- `MainActivity` / `OnboardingActivity` 显式 `enableEdgeToEdge()`，并对根布局（新增 id `rootMain` / `rootOnboarding`）应用上述扩展；未使用任何硬编码状态栏/导航栏高度。
+- 实机验证（R5CR716VVEM / Android 15 / 1440x3200，状态栏 102px、导航栏 168px）：主界面 `tvConnSummary.top=200`、底部 `btnClearData.bottom=2878`；引导页 `btnIntroSkip.top=130`、`btnIntroNext.bottom=2934`，全部落在安全区内；`assembleDebug --offline` BUILD SUCCESSFUL。
+- 待补：横屏实机复核（旋转时设备掉线中断）；验证引导页时曾把 `intro_seen` 临时置 false，设备重连后需恢复 true（或用户点一次「跳过」）。
+- 未改动：`desktop-app/index.html`（桌面窗口无系统栏）、`app-chat-reply-tool/` 与 `docs/ui/` 的原型/设计稿（非运行时界面）。
+
 ## 2026-11-29 — 会话代码走查与 P0/P1 修复
 
 - 新增 `docs/会话代码走查_2026-11-29.md`：对本次会话 `android-app` 21 个文件、1176 insertions / 869 deletions 做静态走查，列出 5 个 P0、11 个 P1 与测试建议；结论为不能直接作为正式 release 验收。

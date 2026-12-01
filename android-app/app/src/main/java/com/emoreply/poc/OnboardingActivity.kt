@@ -12,12 +12,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.emoreply.poc.store.UxSettings
+import com.emoreply.poc.util.applySystemBarInsetsPadding
 import com.google.android.material.color.MaterialColors
 
 /** T03722：首启走马灯功能介绍页——四页轮播，看完或跳过即落盘，之后任何启动都不再出现。 */
@@ -41,8 +43,11 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // T06841：走马灯同样走 edge-to-edge，顶部「跳过」与底部「下一步」按 insets 让位
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_onboarding)
+        findViewById<View>(R.id.rootOnboarding).applySystemBarInsetsPadding()
         applyAmoledBlack()
 
         pager = findViewById(R.id.introPager)
