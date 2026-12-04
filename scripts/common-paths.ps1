@@ -32,10 +32,23 @@ function Resolve-AndroidRoot {
     throw ("无法确定 Android 环境根目录：请设置 ANDROID_ROOT，或用 -AndroidRoot 指定（其下应有 sdk\platform-tools\adb.exe）。工程根：{0}" -f $ProjectRoot)
 }
 
-# Node 环境根目录：机器级覆盖优先；否则落在工程的 release 目录下（与 Android 产物同约定，已 gitignore）
+# Node 环境根目录：工具链属于机器环境，绝不落在工作空间内。
+# 解析顺序：显式 -Override → NODE_ROOT 环境变量 → config.local.json 的 runtime.node_root
+# （与 java_home / gradle 同一套机器级覆盖机制）。三处都未配置时直接报错，
+# 而不是把 80MB 的 Node 下载进 release\toolchain —— 那样工作空间会随构建变大，
+# 也违背「工具链公共目录共用」的既定约定（GRADLE_USER_HOME / npm_config_cache 同理）。
 function Resolve-NodeRoot {
     param([string]$ProjectRoot, [string]$Override)
     if ($Override) { return $Override }
     if ($env:NODE_ROOT) { return $env:NODE_ROOT }
-    return (Join-Path $ProjectRoot 'release\toolchain\node')
+    $localCfg = Join-Path $ProjectRoot 'scripts\config.local.json'
+    if (Test-Path $localCfg) {
+        try {
+            $nodeRoot = (Get-Content -Raw -Encoding UTF8 $localCfg | ConvertFrom-Json).runtime.node_root
+            if ($nodeRoot) { return [System.Environment]::ExpandEnvironmentVariables($nodeRoot) }
+        } catch { }
+    }
+    throw ("无法确定 Node 工具链目录：请在 scripts\config.local.json 的 runtime.node_root 指定" +
+        "（例：D:\code\Data_node\node，与其他项目共用），或设置 NODE_ROOT 环境变量。" +
+        "不要把工具链放进工程目录。工程根：{0}" -f $ProjectRoot)
 }

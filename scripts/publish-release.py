@@ -465,11 +465,15 @@ def _create_release(body, release_name):
 
 
 def _upload_asset(release, display, asset):
-    """上传资产；同名已存在则跳过，网络抖动重试 4 次。"""
-    already = {a.get("name") for a in (release.get("assets") or [])}
-    if display in already:
-        print("资产已存在，跳过上传:", display)
-        return
+    """上传资产；同名资产先删除，确保发布的是本次新构建。"""
+    existing = next((a for a in (release.get("assets") or []) if a.get("name") == display), None)
+    if existing:
+        asset_id = existing.get("id")
+        print("同名资产已存在，删除后上传新构建:", display, "id=", asset_id)
+        st, resp = api(f"/repos/{REPO}/releases/assets/{asset_id}", method="DELETE")
+        if st not in (204, 404):
+            sys.exit(f"删除旧资产失败: {display} status={st} resp={resp}")
+        release["assets"] = [a for a in (release.get("assets") or []) if a.get("id") != asset_id]
 
     upload_url = release["upload_url"].split("{")[0] + "?name=" + urllib.parse.quote(display)
     size = os.path.getsize(asset)

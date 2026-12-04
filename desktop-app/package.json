@@ -3,6 +3,9 @@
   "version": "20261117-001",
   "description": "EmoReply 桌面端 POC：悬浮窗 + 剪贴板交付（T01054，壳选型：Electron）",
   "main": "main.js",
+  "engines": {
+    "node": ">=22.0.0 <23"
+  },
   "scripts": {
     "start": "electron .",
     "dist": "node scripts/pkg-semver.js --win --x64",
@@ -19,6 +22,8 @@
     "appId": "com.emoreply.desktop",
     "productName": "EmoReply",
     "copyright": "Copyright © 2026 EmoReply",
+    "publish": null,
+    "electronDist": "node_modules/electron/dist",
     "directories": {
       "output": "../release/desktop-installer"
     },

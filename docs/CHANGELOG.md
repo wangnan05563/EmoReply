@@ -9,19 +9,35 @@
 - 待补：横屏实机复核（旋转时设备掉线中断）；验证引导页时曾把 `intro_seen` 临时置 false，设备重连后需恢复 true（或用户点一次「跳过」）。
 - 未改动：`desktop-app/index.html`（桌面窗口无系统栏）、`app-chat-reply-tool/` 与 `docs/ui/` 的原型/设计稿（非运行时界面）。
 
+## 2026-11-29 — 工作空间清理（workspace-cleanup 技能，第 5 轮）
+
+- 按 `cleanup-config.yaml` 复扫配置根、忽略目录与 Git 状态；删除 3 个可重建文件共 18,691 B：`.scannerwork/scanner-report/analysis.log`、`desktop-app/tmp/ocr-asar-test.png`、`desktop-app/perf/tmp/perf-kb.json`，并移除 5 个空目录。
+- 保留 `desktop-app/tmp/e2e-profile/`、`desktop-app/tmp/pkg-smoke-profile/`（浏览器数据，未获明确删除确认）、`release/`（含嵌套源码仓库）、`android-app/ppocr-sdk/build/`（保护根内的含糊构建目录）及 `.build/` 版本序号状态。
+- `.gitignore` 新增 `android-app/.kotlin/`、`/.screenshots/`、`/.scannerwork/`；三条规则均经 `git check-ignore -q` 验证命中。项目未配置 pre-commit，维持人工维护。
+- 验证：`python -B -m pytest -q -p no:cacheprovider` 548 passed；桌面端 `npm test` 全部通过；目标文件与空目录无残留。逻辑字节 127,963,434 → 127,944,794（净减 18,640 B，含 `.gitignore` 新增 51 B）。
+- 审计与报告：`cleanup-logs/cleanup-targets.txt`、`cleanup-logs/cleanup-report-20261129.md`、`cleanup-logs/cleanup-report-20261129.json`。本轮未暂存或提交。
+
+## 2026-11-29 — docs 过程稿清理与命名统一
+
+- 删除修复前过程稿 `docs/会话代码走查_2026-11-29.md`；独有的 P2 与测试建议已并入 `docs/Android会话隔离修复验收记录_2026-11-29.md`。
+- 原 `docs/会话代码走查修复记录_2026-11-29.md` 整理并改名为 `docs/Android会话隔离修复验收记录_2026-11-29.md`，保留真机结果、残余风险与后续回归项。
+- 任务文档统一为 `T<任务号>-<主题>_YYYY-MM-DD.md`；验收文档统一为 `<主题>验收记录_YYYY-MM-DD.md`；设计稿统一中文命名。
+- `产品优化PRD_2026-11-21/` 与 `竞品调研_2026-11-21/` 的文档去掉重复项目名和日期；3 张哈希一致的图片合并到 `docs/assets/`，两份文档改为引用共享资产。
+- 重写 `docs/README.md` 索引，移除已不存在的“端侧模型下载指南”和历史清理报告死链，补齐当前文档、设计稿与 evidence 导航。
+
 ## 2026-11-29 — 会话代码走查与 P0/P1 修复
 
-- 新增 `docs/会话代码走查_2026-11-29.md`：对本次会话 `android-app` 21 个文件、1176 insertions / 869 deletions 做静态走查，列出 5 个 P0、11 个 P1 与测试建议；结论为不能直接作为正式 release 验收。
-- 新增 `docs/会话代码走查修复记录_2026-11-29.md` 并登记 `docs/README.md`：本轮已落 5 个 P0 与 10 个 P1 补丁；M-6（钉钉节点时间分隔行）保留未修。
+- 原过程稿 `docs/会话代码走查_2026-11-29.md` 与 `docs/会话代码走查修复记录_2026-11-29.md` 已合并整理为 `docs/Android会话隔离修复验收记录_2026-11-29.md`：对本次会话 `android-app` 21 个文件、1176 insertions / 869 deletions 做静态走查，列出 5 个 P0、11 个 P1 与测试建议；结论为不能直接作为正式 release 验收。
+- 最终验收记录登记 `docs/README.md`：本轮已落 5 个 P0 与 10 个 P1 补丁；M-6（钉钉节点时间分隔行）保留未修。
 - 关键修复：IME 增加 `inputEpoch`，预取缓存跨聊天失效；钉钉 OCR 姓名剥离只认已知头像昵称、独立短行需有紧邻正文才删除；姓名标签与正文按邻近关系写 `sideHints`，节点几何不再覆盖显式侧别；钉钉 `X说` 只解析 `content-desc`；真机复测发现 `selfNames` 为空时通用节点路径会把发送者标签、`[加油]奋斗中` 状态、`回复` 按钮和正文重复带入结果，二次修正为“结构化 `X说` 行优先 + 头像昵称单独收集 + 无昵称时几何兜底”，最终只保留正文。
 - P1：MNN 拒绝 `.onnx` 自定义路径；`PaddleOcrEngine.close()` 超时改 pending 补释放并在后台调用；撤销条跨输入框清理；主题重刷保留输入框描边；钉钉判侧补 `SideStats`；backend 白名单/缓存上限；开场线程兜底 `Exception`；Stub 理由前缀剥离；删除不可达预取分支；release 异常日志脱敏。
-- 验证：`:app:compileDebugKotlin`、`:ppocr-sdk:compileDebugKotlin`、`:app:assembleDebug`、`:app:assembleRelease` 均 `BUILD SUCCESSFUL`；二次修正后 Debug APK 60,202,534 B（SHA-256 `291613210662FE3038F6A5A4FB3113F390AF70F49A15B3C9D3EE236105C183FC`），SM-G9980 `adb install -r` 成功；钉钉真机读屏由 13 条噪声变为 1 条正确上下文，“青岛内部小分队”保留“这几个/是不是/没换到”三条短消息，A→B→A 切聊天不复用候选；release APK 50,461,357 B（SHA-256 `6D76941EFDFDAEE0C79CF7676CD282B55A521CE3A1A14A0CB216CB0117A1F1BB`，unsigned、未装）。M-6 经真机确认时间分隔符不在钉钉无障碍节点树中，节点层无法补，实验代码已回退；详见修复记录。
+- 验证：`:app:compileDebugKotlin`、`:ppocr-sdk:compileDebugKotlin`、`:app:assembleDebug`、`:app:assembleRelease` 均 `BUILD SUCCESSFUL`；二次修正后 Debug APK 60,202,534 B（SHA-256 `291613210662FE3038F6A5A4FB3113F390AF70F49A15B3C9D3EE236105C183FC`），SM-G9980 `adb install -r` 成功；钉钉真机读屏由 13 条噪声变为 1 条正确上下文，“青岛内部小分队”保留“这几个/是不是/没换到”三条短消息，A→B→A 切聊天不复用候选；release APK 50,461,357 B（SHA-256 `6D76941EFDFDAEE0C79CF7676CD282B55A521CE3A1A14A0CB216CB0117A1F1BB`，unsigned、未装）。M-6 经真机确认时间分隔符不在钉钉无障碍节点树中，节点层无法补，实验代码已回退；详见 `Android会话隔离修复验收记录_2026-11-29.md`。
 
 ## 2026-11-27 — docs 过程文档清理与归档
 
 - `docs/` 从 400+ 个混合文件收敛为 35 个文件（约 1.71 MB）：保留规格、架构、技术评估、质量验收、未实现 PRD 与 DEMO；新增 `README.md` 索引。
 - 473 个过程文件（约 73.1 MB）已移至 `.tmp/docs-archive-2026-11-27/docs/`，含截图、logcat、UI dump、构建日志、原始 JSON/脚本、MNN 模型与样本图、重复调研报告；完整清单见归档目录 `ARCHIVE-MANIFEST.txt`。
-- 保留的高价值验收/评估文档：`R1-验收记录_2026-11-22.md`、`T06087-release-acceptance-2026-11-26.md`、`T06087-MNN后端接入与12张真实截图复核_2026-11-25.md`、`质量治理与构建验收_2026-11-14.md`；MNN round2/round3 与 ORT 对照结果保留在 `evidence/T06087/results/`。
+- 保留的高价值验收/评估文档：`R1-验收记录_2026-11-22.md`、`T06087-发布验收记录_2026-11-26.md`、`T06087-MNN后端接入与12张真实截图复核_2026-11-25.md`、`质量治理与构建验收记录_2026-11-14.md`；MNN round2/round3 与 ORT 对照结果保留在 `evidence/T06087/results/`。
 
 ## 2026-11-13 — 端侧 LLM 纠错 POC：选型修正 + 评测骨架（T05730，T05725 阶段 4）
 

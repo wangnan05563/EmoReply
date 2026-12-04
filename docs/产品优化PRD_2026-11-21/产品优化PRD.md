@@ -32,7 +32,7 @@ EmoReply 已打通 Android 输入法、读屏/通知、云端生成、桌面悬�
 
 | Android IME 候选 | 设置中心 | 桌面候选 |
 | --- | --- | --- |
-| <img src="assets/ime-candidates.png" width="200"> | <img src="assets/settings.png" width="200"> | <img src="assets/desktop-candidates.png" width="200"> |
+| <img src="../assets/ime-candidates.png" width="200"> | <img src="../assets/settings.png" width="200"> | <img src="../assets/desktop-candidates.png" width="200"> |
 
 三类现状证据指向同一个结论：候选正文被强调色抢走，理由被 10sp 和 3:1 分栏压缩；设置 52 项平铺 4.5 屏、7 个 EditText 没有分组；桌面首屏把设置与任务混在一起，空态大面积留白。用户感知到的不是“高情商”，而是“要学一套复杂工具”。
 
@@ -500,6 +500,6 @@ R4 的共同边界：所有能力默认本地或 BYOK；不引入云端同步、
 | docs/系统架构设计.md | 四端形态、核心管线、Android/桌面实现事实 |
 | docs/移动端设置分类菜单重构方案.md | 52 项 → 5 页的设置映射基础 |
 | docs/品牌图标与接入.md | 品牌色、图标与接入规范 |
-| docs/竞品调研_2026-11-21/UI与主题方向板.html | IME/桌面概念、四套主题与组件基线 |
+| docs/ui/UI与主题概念稿.html | IME/桌面概念、四套主题与组件基线 |
 
 会签角色：产品、设计、Android、桌面、测试、隐私/法务。未会签的 P0 项不得进入 R1 开发；未确认的决策按“建议默认”推进，并在迭代评审记录中留痕。

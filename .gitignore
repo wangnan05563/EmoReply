@@ -6,6 +6,7 @@
 # ---------- 构建产物 ----------
 # Android/Gradle：工程内缓存与兜底输出目录
 android-app/.gradle/
+android-app/.kotlin/
 android-app/app/build/
 android-app/build/
 # 一次性产物根目录：桌面/Android 产物、构建缓存与 Node 工具链均在此。
@@ -63,6 +64,7 @@ brand/_source/agnes-config.yaml
 *.log
 tmp/
 .tmp/
+/.screenshots/
 cleanup-logs/
 .cleanup-quarantine/
 # 一键发布自动生成的发布说明占位符（正式发布前由人工替换为正式说明）
@@ -83,8 +85,21 @@ desktop.ini
 # ---------- 补充（2026-10-18 git 初始化时补扫） ----------
 /.build/
 .pytest_cache/
+/.scannerwork/
 
 # ---------- 可重复构建产物（2026-11-16 统一收口）----------
 # 根级构建中间目录与输出目录；各端产物已统一落 release/，此处为兜底
 /build/
 /dist/
+# 兜底：任何模块级 build 目录都不入库（Gradle/CMake 默认落点，换子模块也不会漏）
+**/build/
+
+# ---------- JVM / NDK 本机缓存（2026-12-04 补扫）----------
+# 子模块的 Gradle/Kotlin 缓存与 CMake/NDK 增量目录；换机器可重建，不入库
+**/.gradle/
+**/.kotlin/
+**/.cxx/
+**/.externalNativeBuild/
+# JVM 崩溃转储
+*.hprof
+hs_err_pid*

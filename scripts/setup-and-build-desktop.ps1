@@ -28,7 +28,8 @@
 #>
 [CmdletBinding()]
 param(
-    # 环境安装根目录：其下平铺 node-v22.22.2-win-x64 / downloads；默认取 NODE_ROOT 或 <工程根>\release\toolchain\node
+    # 环境安装根目录：其下平铺 node-v22.22.2-win-x64 / downloads；默认取 NODE_ROOT
+    # 或 scripts\config.local.json 的 runtime.node_root（工程外公共目录，与其他项目共用）。
     [string]$NodeRoot,
     # 离线包目录，默认 <NodeRoot>\downloads
     [string]$CacheDir,
@@ -60,12 +61,13 @@ $NodeExe     = Join-Path $NodeDir 'node.exe'
 $NpmCmd      = Join-Path $NodeDir 'npm.cmd'
 $Staging     = Join-Path $NodeRoot '.staging'
 
-# 构建相关的落点：交付物与工程私有产物收敛在 release；npm 下载缓存改为多项目共享目录：
+# 构建相关的落点：交付物与工程私有产物收敛在 release；npm 下载缓存一律不放工程内：
 #   npm-cache —— 优先取环境变量 npm_config_cache（如 D:\code\Data_npm\npm-cache，多项目共用），
-#               未设置时回落到 release\npm-cache，保证单机无配置也能构建
+#               未设置时回落到 npm 自身默认位置 %LOCALAPPDATA%\npm-cache（仍在工程外，
+#               单机无配置也能构建，且不会让工作空间随构建变大）
 #   desktop   —— 打包产物（Electron 运行时 + resources\app）
 $NpmCache    = $env:npm_config_cache
-if (-not $NpmCache) { $NpmCache = Join-Path $ReleaseDir 'npm-cache' }
+if (-not $NpmCache) { $NpmCache = Join-Path $env:LOCALAPPDATA 'npm-cache' }
 $DistDir     = Join-Path $ReleaseDir 'desktop'
 $ExeName     = 'EmoReply.exe'
 
@@ -334,7 +336,13 @@ function Invoke-InstallerPackage {
     # 回收本次唯一输出目录（含 win-unpacked/blockmap/portable，不进交付）；best-effort：
     # 若刚产出的 app.asar 正被 Defender 扫描持锁，挪开即可，留待后续运行清理。
     if (Test-Path -LiteralPath $ebDist) {
-        if (-not (Move-Aside-Unique $ebDist)) { Remove-Resilient $ebDist }
+        # 挪开失败时就地尽力删；两者都失败必须留痕——静默失败曾留下 535MB 的完整快照目录，
+        # 直到人工体检才发现。残留路径写进告警，后续 clean-release 会按 desktop-installer* 回收。
+        if (-not (Move-Aside-Unique $ebDist)) {
+            if (-not (Remove-Resilient $ebDist)) {
+                Write-Warning ("临时输出目录未能回收，已残留：" + $ebDist + "（下次 clean-release 会处理）")
+            }
+        }
     }
     # 旧 desktop-installer（含历史持锁 app.asar）顺手 best-effort 挪开，绝不致命。
     $legacy = Join-Path $ReleaseDir 'desktop-installer'
@@ -419,7 +427,7 @@ if ($SkipBuild) {
     exit 0
 }
 
-# Clean stale artifacts; npm cache and Node toolchain under release are preserved.
+# Clean stale artifacts; the shared npm cache and the out-of-tree Node toolchain are preserved.
 & (Join-Path $PSScriptRoot 'clean-release.ps1') -ProjectRoot $ProjectRoot -ReleaseDir $ReleaseDir -Scope desktop
 
 Write-Host ''

@@ -392,8 +392,8 @@ python -B -m pytest -q
 | `docs/设计决策记录.md` | 设置页改版 / 多平台消息接入 / 读屏与候选优化 / 钉钉借鉴 / **气泡颜色方向判定（§5）** |
 | `docs/品牌图标与接入.md` | 品牌资产清单 + Android/iOS/桌面三端图标接入与打包验证 |
 | `docs/系统架构设计.md` | 四端源码级架构、数据流与技术选型 |
-| `docs/产品优化PRD_2026-11-21/EmoReply_产品优化PRD_2026-11-21.md` | 下一阶段 R1–R4 产品优化 PRD（评审稿；R2–R4 未实现） |
-| `docs/ui/settings-oneui7.html` | 设置分类菜单 One UI 7 风格 DEMO（未落地实现） |
+| `docs/产品优化PRD_2026-11-21/产品优化PRD.md` | 下一阶段 R1–R4 产品优化 PRD（评审稿；R2–R4 未实现） |
+| `docs/ui/设置-OneUI7设计稿.html` | 设置分类菜单 One UI 7 风格 DEMO（未落地实现） |
 | 计划与里程碑 | 见 MTask「aimsg三期」项目（2026-10-30 文档精简后，本仓不再存放计划文档与任务卡） |
 | 优化迭代 PRD / 设计 / 计划 / 跟踪矩阵 | 历史版本随文档精简归档；当前 PRD 见 `docs/产品优化PRD_2026-11-21/` |
 | 桌面端 UI 全面测试 | 结论并入 `docs/CHANGELOG.md`；51 项断言截图见 `desktop-app/docs/screenshots/` |

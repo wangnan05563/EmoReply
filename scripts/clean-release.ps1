@@ -5,8 +5,9 @@
 .DESCRIPTION
     Scope selects which artifacts are removed:
       desktop : release\desktop-installer* (含临时唯一目录), release\desktop, 历史 desktop-app\dist
-      android : release\build\app\outputs, release\EmoReply-<版本>-poc-debug.apk（旧名一并清理），
-                以及工程内历史缓存 android-app\app\build / .gradle / .kotlin
+      android : release\build\app\outputs + intermediates, release\EmoReply-<版本>-poc-debug.apk
+                （旧名一并清理），android-app\ppocr-sdk\build，以及工程内历史缓存
+                android-app\app\build / .gradle / .kotlin
       all     : both groups + Python 本地缓存（m1-core 的 __pycache__ / .pytest_cache）
     Toolchains and per-project caches still under release (release\toolchain,
     gradle-project-cache, kotlin, downloads) are preserved by default: they are
@@ -54,6 +55,12 @@ if ($PurgeAll) {
     }
     if ($Scope -in @('android', 'all')) {
         $targets += (Join-Path $relFull 'build\app\outputs')
+        # Gradle 中间产物：assemble 结束后仍然保留，实测体积远大于 outputs（467MB vs 58MB）。
+        # 过去只清 outputs，导致它随每次构建永久沉淀在工作空间里。
+        $targets += (Join-Path $relFull 'build\app\intermediates')
+        # OCR 子模块：layout.buildDirectory 只改写了 :app，ppocr-sdk 仍按 Gradle 默认
+        # 落在模块内（android-app\ppocr-sdk\build，实测 48MB），此前不在任何清理目标里。
+        $targets += (Join-Path $rootFull 'android-app\ppocr-sdk\build')
         # 交付物名带版本号（EmoReply-<版本>-poc-debug.apk），按模式清理所有旧版本
         foreach ($f in Get-ChildItem -LiteralPath $relFull -Filter 'EmoReply-*-poc-debug.apk' -File -ErrorAction SilentlyContinue) {
             $targets += $f.FullName
