@@ -13,7 +13,7 @@
     gradle-project-cache, kotlin, downloads) are preserved by default: they are
     expensive to rebuild and are NOT build artifacts. Shared Gradle/npm caches
     live outside release (GRADLE_USER_HOME / npm_config_cache env vars, e.g.
-    D:\code\Data_Gradle / D:\code\Data_npm\npm-cache) and are never touched here.
+    D:\UserData\Data_Gradle / D:\code\Data_npm\npm-cache) and are never touched here.
     -PurgeCaches removes the release-local cache directories as well.
     -PurgeAll removes the whole release directory; the build scripts recreate
     it from scratch, so deleting release by hand is always safe (shared caches

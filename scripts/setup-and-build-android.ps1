@@ -54,7 +54,7 @@ $Staging   = Join-Path $AndroidRoot '.staging'
 $AdbExe    = Join-Path $Sdk 'platform-tools\adb.exe'
 
 # 构建相关的落点：工程私有缓存仍收敛在 release，依赖缓存改为多项目共享目录：
-#   GRADLE_USER_HOME     —— 依赖缓存与构建缓存，优先取环境变量（如 D:\code\Data_Gradle，多项目共用），
+#   GRADLE_USER_HOME     —— 依赖缓存与构建缓存，优先取环境变量（如 D:\UserData\Data_Gradle，多项目共用），
 #                           未设置时回落到 release\gradle-home，保证单机无配置也能构建
 #   gradle-project-cache —— 工程级 .gradle 元数据（--project-cache-dir）
 #   kotlin               —— KGP 的 .kotlin 会话数据（kotlin.project.persistent.dir）

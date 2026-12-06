@@ -360,7 +360,7 @@ scripts\安卓推送测试.cmd
 > 产物，重跑 `scripts\安卓构建打包.cmd` / `scripts\PC构建打包.cmd` 即可再生。
 >
 > **多项目共享的依赖缓存放在 `release/` 之外，由环境变量指定**：
-> `GRADLE_USER_HOME`（默认建议 `D:\code\Data_Gradle`）与 `npm_config_cache`（默认建议
+> `GRADLE_USER_HOME`（默认建议 `D:\UserData\Data_Gradle`）与 `npm_config_cache`（默认建议
 > `D:\code\Data_npm\npm-cache`）。构建脚本优先读取这两个环境变量，未设置时才回落到
 > `release\gradle-home` / `release\npm-cache`，因此没有配置的机器也能直接构建。
 
