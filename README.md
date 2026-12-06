@@ -317,6 +317,25 @@ env -u ELECTRON_RUN_AS_NODE ./node_modules/electron/dist/electron.exe . \
 npm run test:e2e   # 51 项断言 + 截图（产物在 desktop-app/docs/screenshots/e2e-*.png）
 ```
 
+### 功能点级 UI 验收（54 功能点 / 217 用例）
+
+按「正向 / 重复 / 反向 / 边界」四类用例覆盖主界面、设置中心、首启向导、最小化与关闭策略；
+四个阶段各起独立进程（关闭阶段会真退进程），用本地 mock LLM / Ollama 隔离外部依赖：
+
+```bash
+cd desktop-app
+# 先按上一节启动隔离实例（--user-data-dir=tmp/e2e-profile）
+node scripts/ui-fp-batch.js --phase=wizard
+node scripts/ui-fp-batch.js --phase=main
+node scripts/ui-fp-batch.js --phase=minimize
+node scripts/ui-fp-batch.js --phase=close
+node scripts/ui-fp-merge.js     # 合并为 ui-fp-report.json + ui-fp-summary.md
+```
+
+- 最近一轮：54 个功能点、217 条用例，212 条通过；5 条失败均为「同一联系人/同样本/同条目重复保存是否应去重」的口径待确认（知识库、关系话术、语气学习三条写入链路）。
+- 证据目录：`desktop-app/docs/evidence/T07837-T07890/`（阶段报告、合并报告、汇总表、功能点截图）。
+- 关闭策略用例会先通过 `settings.set` 把主进程 `emoreply_close_remember` 复位为未记住，确保「每次询问」路径真实生效；托盘唤回用「再点关闭 → 主进程先 show 再询问」验证。
+
 > **profile 要求**：必须是独立 `--user-data-dir`。偏好（`emoreply_wizard_done`、云端配置等）
 > 写穿到主进程 `settings.json`，用例开头会成套清掉这些键（删除同样写穿，见 `scripts/profile-guard.js`），
 > 所以同一目录可以反复跑、配过 Key 也不影响「首次运行向导」两条断言；
@@ -396,7 +415,7 @@ python -B -m pytest -q
 | `docs/ui/设置-OneUI7设计稿.html` | 设置分类菜单 One UI 7 风格 DEMO（未落地实现） |
 | 计划与里程碑 | 见 MTask「aimsg三期」项目（2026-10-30 文档精简后，本仓不再存放计划文档与任务卡） |
 | 优化迭代 PRD / 设计 / 计划 / 跟踪矩阵 | 历史版本随文档精简归档；当前 PRD 见 `docs/产品优化PRD_2026-11-21/` |
-| 桌面端 UI 全面测试 | 结论并入 `docs/CHANGELOG.md`；51 项断言截图见 `desktop-app/docs/screenshots/` |
+| 桌面端 UI 全面测试 | 51 项基础 E2E 断言 + 54 功能点/217 条功能点级用例，截图与报告见 `desktop-app/docs/screenshots/`、`desktop-app/docs/evidence/T07837-T07890/` |
 | 代码质量治理记录 | 并入 `docs/CHANGELOG.md`（Sonar 增量报告与修复记录随 2026-10-30 精简归档） |
 | `docs/Android测试环境搭建指引.md` | 真机环境、ADB 与常见问题 |
 | `docs/CHANGELOG.md` | 清理、构建与修复的时序记录 |
