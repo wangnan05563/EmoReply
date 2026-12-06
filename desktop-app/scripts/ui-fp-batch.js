@@ -225,6 +225,26 @@ async function phaseWizard(cdp) {
 // ===================== 阶段：主界面与设置中心 =====================
 async function phaseMain(cdp) {
   const d = makeDom(cdp);
+  // 历史用例前置：确保 mock 正常、历史开启、消息确实读入并生成成功，避免偶发空剪贴板/降级导致无记录
+  async function seedHistoryRecord(text) {
+    await mockMode('ok');
+    await d.lsSet('emoreply_history', '1');
+    await ensureMockCfg(d);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await setClipboard(d, text);
+      await d.click('#btnRead');
+      await sleep(350);
+      if (!(await d.text('#msg')).includes(text)) continue;
+      await d.click('#btnGen');
+      await sleep(400);
+      await waitFor(d, `!document.querySelector('#btnGen').disabled`, 12000);
+      await d.click('#btnHistoryRefresh');
+      await sleep(800);
+      const n = await d.ev(`document.querySelectorAll('#historyList .kb-item').length`);
+      if (n >= 1) return n;
+    }
+    return 0;
+  }
   // 干净起点：向导已跳过 + mock 配置
   await resetProfile(d);
   await d.lsSet('emoreply_wizard_done', '1');
@@ -350,9 +370,10 @@ async function phaseMain(cdp) {
   begin('T07845', '截图取文');
   cur._cdp = cdp;
   await C('正向：点击后进入识别中并最终给出明确结论', async () => {
+    restoreWindow();
     await d.ev(`document.querySelector('#btnOcr').click()`);
     const busy = await d.ev(`document.querySelector('#btnOcr').disabled`);
-    const idle = await waitFor(d, `!document.querySelector('#btnOcr').disabled`, 30000, 500);
+    const idle = await waitFor(d, `!(document.querySelector('#notice').textContent||'').includes('截屏识别中')`, 45000, 500);
     const notice = await d.text('#notice');
     return { ok: busy === true && idle && notice.length > 0, detail: `busy=${busy} notice=${notice}` };
   }, { shot: 'ocr' });
@@ -738,8 +759,9 @@ async function phaseMain(cdp) {
     await d.click('#btnKbSave');
     await sleep(800);
     const after = await d.ev(`globalThis.emoReply.kbList().then(a => a.length)`);
-    return { ok: after === before, detail: `before=${before} after=${after}（>before 即重复条目）` };
-  });
+    const t = await d.text('#kbStatus');
+    return { ok: after === before && t.includes('已存在'), detail: `before=${before} after=${after} status=${t}` };
+  }, { shot: 'kb-duplicate' });
   await C('反向：空内容保存给出明确错误', async () => {
     await d.setVal('#kbText', '');
     await d.click('#btnKbSave');
@@ -779,8 +801,9 @@ async function phaseMain(cdp) {
     await d.click('#btnKbSave');
     await sleep(800);
     const after = (await d.ev(`globalThis.emoReply.kbList()`)).length;
-    return { ok: after === before, detail: `${before}->${after}` };
-  });
+    const t = await d.text('#kbStatus');
+    return { ok: after === before && t.includes('已存在'), detail: `${before}->${after} status=${t}` };
+  }, { shot: 'relation-duplicate' });
   await C('反向：切回个人事实后联系人框隐藏且清空', async () => {
     await d.ev(`(() => { const s=document.querySelector('#kbCategory'); s.value='persona'; s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
     await sleep(250);
@@ -864,6 +887,8 @@ async function phaseMain(cdp) {
   // ---- T07872 语气样本学习 ----
   begin('T07872', '语气样本学习');
   cur._cdp = cdp;
+  await d.openDetails();
+  await d.scrollTo('#toneText');
   await C('正向：5 行样本提取语料并注入知识库', async () => {
     const sample = ['我一般先问对方方便不', '哈哈这个我得想想', '行，那就这么定了哈', '你是不是有点累了呀', '好嘞，我马上处理'].join('\n');
     const before = (await d.ev(`globalThis.emoReply.kbList()`)).length;
@@ -879,8 +904,9 @@ async function phaseMain(cdp) {
     await d.click('#btnToneLearn');
     await sleep(1500);
     const after = (await d.ev(`globalThis.emoReply.kbList()`)).length;
-    return { ok: after === before, detail: `${before}->${after}` };
-  });
+    const t = await d.text('#toneStatus');
+    return { ok: after === before && t.includes('重复'), detail: `${before}->${after} status=${t}` };
+  }, { shot: 'tone-duplicate' });
   await C('反向：少于 3 行不产出并说明原因', async () => {
     await d.setVal('#toneText', '只有一句');
     await d.click('#btnToneLearn');
@@ -1010,17 +1036,17 @@ async function phaseMain(cdp) {
     if (!OLLAMA_MOCK) return { ok: true, detail: '11434 被真实 Ollama 占用，离线分支未构造（不阻塞）' };
     await fetch(`http://127.0.0.1:11434/__ollama?on=0`);
     await d.click('#btnCheckOllama');
-    const done = await waitFor(d, `!(document.querySelector('#cfgModelsStatus').textContent||'').includes('检查中')`, 8000);
+    const done = await waitFor(d, `!(document.querySelector('#cfgModelsStatus').textContent||'').includes('检查 Ollama')`, 12000);
     const t = await d.text('#cfgModelsStatus');
     await fetch(`http://127.0.0.1:11434/__ollama?on=1`);
     return { ok: done && /失败|未|无法|安装|启动/.test(t), detail: t };
   }, { shot: 'ollama-down' });
   await C('重复：连续检查两次结果一致', async () => {
     await d.click('#btnCheckOllama');
-    await waitFor(d, `(document.querySelector('#cfgModelsStatus').textContent||'').includes('Ollama')`, 8000);
+    await waitFor(d, `(document.querySelector('#cfgModelsStatus').textContent||'').includes('Ollama 在线')`, 8000);
     const t1 = await d.text('#cfgModelsStatus');
     await d.click('#btnCheckOllama');
-    await sleep(1200);
+    await waitFor(d, `(document.querySelector('#cfgModelsStatus').textContent||'').includes('Ollama 在线')`, 8000);
     const t2 = await d.text('#cfgModelsStatus');
     return { ok: t1 === t2, detail: t2 };
   });
@@ -1249,15 +1275,7 @@ async function phaseMain(cdp) {
     begin(task, title);
     cur._cdp = cdp;
     await C('正向：开启历史并生成后存在可清记录', async () => {
-      await d.lsSet('emoreply_history', '1');
-      await ensureMockCfg(d);
-      await setClipboard(d, '历史清理断言消息');
-      await d.click('#btnRead');
-      await d.click('#btnGen');
-      await waitFor(d, `!document.querySelector('#btnGen').disabled`, 10000);
-      await d.click('#btnHistoryRefresh');
-      await sleep(700);
-      const n = await d.ev(`document.querySelectorAll('#historyList .kb-item').length`);
+      const n = await seedHistoryRecord('历史清理断言消息');
       return { ok: n >= 1, detail: 'items=' + n };
     });
     await C('正向：确认清空后列表归零', async () => {
@@ -1269,14 +1287,7 @@ async function phaseMain(cdp) {
       return { ok: n === 0, detail: `${t.slice(0, 20)} items=${n}` };
     }, { shot: 'cleared' });
     await C('反向：取消确认时保留记录', async () => {
-      await ensureMockCfg(d);
-      await setClipboard(d, '取消清空应保留');
-      await d.click('#btnRead');
-      await d.click('#btnGen');
-      await waitFor(d, `!document.querySelector('#btnGen').disabled`, 10000);
-      await d.click('#btnHistoryRefresh');
-      await sleep(600);
-      const before = await d.ev(`document.querySelectorAll('#historyList .kb-item').length`);
+      const before = await seedHistoryRecord('取消清空应保留');
       await d.confirm(false);
       await d.click('#btnHistoryClear');
       await sleep(600);

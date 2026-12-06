@@ -75,21 +75,51 @@ for (const t of tasks) md += `| ${t.task} | ${esc(t.title)} | ${t.cases.length} 
 md += `\n> 失败明细见 ui-fp-report.json；截图见本目录 *.png。\n`;
 fs.writeFileSync(path.join(DIR, 'ui-fp-summary.md'), md);
 
+const FIX_NOTES = {
+  T07868: {
+    cause: '复测前基线中，知识库同内容再次保存会静默新增（1→2）；根因是 KnowledgeBase.add 只做字段校验后直接 push，未按分类+内容+联系人判重，渲染层也没有重复提示。',
+    fix: '已修复知识库重复写入：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\kb.js：新增 addOrGet(category,text,contact)，按「分类 + trim(text) + contact（仅 relation 生效）」命中则复用原条目并返回 duplicate=true；add() 保留旧签名。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\main.js：kb:add 改走 addOrGet，返回 {id,duplicate}。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\renderer.js：#btnKbSave 根据 duplicate 显示「该条目已存在，未重复保存」。',
+  },
+  T07848: {
+    cause: '复测前基线中，设置中心「保存条目」同内容再次保存会静默新增（1→2）；根因同 T07868：KnowledgeBase.add 未按分类+内容+联系人判重。',
+    fix: '已随 T07868 修复知识库重复写入：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\kb.js：新增 addOrGet() 判重，命中复用原条目并返回 duplicate=true。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\main.js：kb:add 改走 addOrGet。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\renderer.js：#btnKbSave 显示「该条目已存在，未重复保存」。',
+  },
+  T07872: {
+    cause: '复测前基线中，同样本再次学习会重复注入（14→19）；根因是 tone:learn 只依赖 extractToneCorpus 的批内去重，跨次入库仍直接 kb.add，未复用已有语料。',
+    fix: '已修复语气语料重复注入：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\main.js：tone:learn 改用 kb.addOrGet，统计 added/skipped，全部重复时返回「识别到 N 条重复语料，未重复注入」。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\renderer.js：#btnToneLearn 显示新增条数与跳过重复数。\n- 去重键为「relation + 语气参考（本人惯用）：<单条语料> + 联系人」，语料文本先 trim。',
+  },
+  T07852: {
+    cause: '复测前基线中，设置中心「学习语气」同样本再次学习会重复注入（14→19）；根因同 T07872：tone:learn 跨次入库未判重。',
+    fix: '已随 T07872 修复语气语料重复注入：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\main.js：tone:learn 改用 kb.addOrGet，统计 added/skipped 并返回重复提示。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\renderer.js：#btnToneLearn 显示新增与跳过条数。',
+  },
+  T07882: {
+    cause: '复测前基线中，同联系人同内容关系话术重复保存会新增记录（4→5）；根因是 KnowledgeBase.add 未把 contact 纳入判重键。',
+    fix: '已修复关系话术重复写入：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\kb.js：addOrGet 对 relation 类按「分类 + trim(text) + trim(contact)」判重，contact 为 null 与具体联系人区分作用域。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\main.js：kb:add 改走 addOrGet。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\renderer.js：#btnKbSave 显示「该条目已存在，未重复保存」。',
+  },
+};
+
 function resultMd(t) {
   const caseLines = t.cases.map((c) => `- ${c.ok ? 'PASS' : 'FAIL'} ${c.name}${c.detail ? `：${c.detail}` : ''}`).join('\n');
   const failed = t.failed;
-  const head = `## 根因\n${failed.length
-    ? `本单 ${t.cases.length} 条用例中 ${failed.length} 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。`
-    : '本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。'}\n\n`;
+  const fixed = FIX_NOTES[t.task];
+  const head = `## 根因\n${fixed
+    ? fixed.cause
+    : failed.length
+      ? `本单 ${t.cases.length} 条用例中 ${failed.length} 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。`
+      : '本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。'}\n\n`;
   const scope = `## 影响范围\n桌面端功能点「${t.title}」（${t.task}）${t.aliasOf ? `；与 ${t.aliasOf} 指向同一设置项/控件，复用其同一轮实测证据` : ''}。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n`;
-  const fix = `## 修复（绝对路径与改动点）\n${failed.length
-    ? '本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。'
-    : '无产品代码改动；新增可复跑的 UI 测试资产：'}\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n`;
+  const fix = `## 修复（绝对路径与改动点）\n${fixed
+    ? fixed.fix
+    : failed.length
+      ? '本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。'
+      : '无产品代码改动；新增可复跑的 UI 测试资产：'}\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n`;
   const verify = `## 验证（实测证据）\n${caseLines}\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：${t.shots.length ? t.shots.join('、') : '（本功能点无可截图的可见变化，已用 DOM 断言留证）'}\n\n`;
   const write = `## 本次回写\n已通过 MTask 回传本结论${failed.length ? '；因存在失败用例，任务保持待办、不标完成。' : '，并按 UI 实测通过标注完成。'}\n`;
-  const next = failed.length
-    ? `\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。`
-    : `\n## 下一步建议\n无（仅观察不建单）。`;
+  const next = fixed
+    ? `\n## 下一步建议\n无（重复写入已修复并复验通过）。`
+    : failed.length
+      ? `\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。`
+      : `\n## 下一步建议\n无（仅观察不建单）。`;
   return head + scope + fix + verify + write + next;
 }
 

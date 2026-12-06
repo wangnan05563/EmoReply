@@ -415,13 +415,13 @@ function refreshKb() {
 
 $('btnKbSave').onclick = async () => {
   try {
-    await globalThis.emoReply.kbAdd(
+    const res = await globalThis.emoReply.kbAdd(
       $('kbCategory').value,
       $('kbText').value,
       $('kbContact').value.trim() || null,
     );
     $('kbText').value = '';
-    $('kbStatus').textContent = '';
+    $('kbStatus').textContent = res && res.duplicate ? '该条目已存在，未重复保存' : '已保存';
     $('kbStatus').classList.add('ok');
     refreshKb();
   } catch (e) {
@@ -762,7 +762,8 @@ $('btnToneLearn').onclick = async () => {
   }
   const res = await globalThis.emoReply.toneLearn({ text, contact: $('toneContact').value.trim() || null });
   if (res.added > 0) {
-    status.textContent = `已提取并注入 ${res.added} 条语气语料（可在知识库中查看/删除）`;
+    const skipped = res.skipped ? `（跳过 ${res.skipped} 条重复）` : '';
+    status.textContent = `已提取并注入 ${res.added} 条语气语料${skipped}（可在知识库中查看/删除）`;
     status.classList.add('ok');
     $('toneText').value = '';
     refreshKb();

@@ -625,20 +625,26 @@ ipcMain.handle('tone:learn', (_e, { text, contact }) => {
     return { added: 0, notice: '可用语料不足（至少需要 3 条有效口语消息，4~60 字）' };
   }
   let added = 0;
+  let skipped = 0;
   for (const c of corpus) {
     try {
-      kb.add('relation', `语气参考（本人惯用）：${c.text}`, contact || null);
-      added++;
+      const r = kb.addOrGet('relation', `语气参考（本人惯用）：${c.text}`, contact || null);
+      if (r.duplicate) skipped++;
+      else added++;
     } catch (e) {
       console.warn('[tone] 语料入库失败：', e?.message);
     }
   }
-  return { added, notice: null };
+  return {
+    added,
+    skipped,
+    notice: added === 0 && skipped > 0 ? `识别到 ${skipped} 条重复语料，未重复注入` : null,
+  };
 });
 
 // ---- RAG 知识库 IPC（SRS 决策③）----
 
-ipcMain.handle('kb:add', (_e, { category, text, contact }) => kb.add(category, text, contact));
+ipcMain.handle('kb:add', (_e, { category, text, contact }) => kb.addOrGet(category, text, contact));
 ipcMain.handle('kb:remove', (_e, id) => kb.remove(id));
 ipcMain.handle('kb:list', () => kb.list());
 ipcMain.handle('kb:count', () => kb.count);

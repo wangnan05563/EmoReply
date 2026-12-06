@@ -77,22 +77,32 @@ class KnowledgeBase {
     fs.writeFileSync(this.dbPath, encrypt(this.key, payload), 'utf8');
   }
 
-  add(category, text, contact) {
+  addOrGet(category, text, contact) {
     if (!CATEGORIES.includes(category)) {
       throw new Error(`非法知识分类：${category}（允许：${CATEGORIES.join('/')}）`);
     }
     text = String(text || '').trim();
     if (!text) throw new Error('知识条目内容不能为空');
+    const boundContact = category === CATEGORY_RELATION ? (contact ? String(contact).trim() : null) : null;
+    // 同分类 + 同内容 + 同联系人视为同一条：重复保存直接复用，避免静默产生脏数据
+    const existing = this.entries.find(
+      (e) => e.category === category && e.text === text && (e.contact || null) === boundContact,
+    );
+    if (existing) return { id: existing.id, duplicate: true };
     const entry = {
       category,
       text,
-      contact: category === CATEGORY_RELATION ? (contact || null) : null,
+      contact: boundContact,
       id: newId(),
       created_at: Date.now() / 1000,
     };
     this.entries.push(entry);
     this.persist();
-    return entry.id;
+    return { id: entry.id, duplicate: false };
+  }
+
+  add(category, text, contact) {
+    return this.addOrGet(category, text, contact).id;
   }
 
   remove(id) {

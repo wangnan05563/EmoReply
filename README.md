@@ -332,7 +332,7 @@ node scripts/ui-fp-batch.js --phase=close
 node scripts/ui-fp-merge.js     # 合并为 ui-fp-report.json + ui-fp-summary.md
 ```
 
-- 最近一轮：54 个功能点、217 条用例，212 条通过；5 条失败均为「同一联系人/同样本/同条目重复保存是否应去重」的口径待确认（知识库、关系话术、语气学习三条写入链路）。
+- 最近一轮：54 个功能点、217 条用例，全部通过。重复保存类用例曾暴露知识库/关系话术/语气样本的重复写入，已改为同内容不新增并明确提示，复测后 217/217 通过。
 - 证据目录：`desktop-app/docs/evidence/T07837-T07890/`（阶段报告、合并报告、汇总表、功能点截图）。
 - 关闭策略用例会先通过 `settings.set` 把主进程 `emoreply_close_remember` 复位为未记住，确保「每次询问」路径真实生效；托盘唤回用「再点关闭 → 主进程先 show 再询问」验证。
 

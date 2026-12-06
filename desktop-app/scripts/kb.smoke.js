@@ -56,6 +56,12 @@ async function main() {
   const idSport = kb.add('persona', '我喜欢跑步和健身');
   const idWork = kb.add('persona', '公司的项目进度很紧');
   const idRel = kb.add('relation', '约老张打球要提前一天', '老张');
+  const dup = kb.addOrGet('relation', '约老张打球要提前一天', '老张');
+  assert.strictEqual(dup.duplicate, true, '同分类同内容同联系人判重');
+  assert.strictEqual(dup.id, idRel, '判重命中复用原条目 id');
+  const noDup = kb.addOrGet('relation', '约老张打球要提前一天', null);
+  assert.strictEqual(noDup.duplicate, false, '联系人不同不误判重');
+  ok('重复条目判重');
 
   try {
     const er = new EmbeddingRetriever();
