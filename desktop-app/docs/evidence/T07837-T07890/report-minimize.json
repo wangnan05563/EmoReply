@@ -1,0 +1,32 @@
+[
+  {
+    "task": "T07863",
+    "title": "最小化",
+    "cases": [
+      {
+        "name": "正向：点击最小化窗口收起（document.hidden=true）",
+        "ok": true,
+        "detail": "hidden=true"
+      },
+      {
+        "name": "边界：最小化后可从任务栏恢复",
+        "ok": true,
+        "detail": "restored"
+      },
+      {
+        "name": "重复：再次最小化仍生效（状态不粘连）",
+        "ok": true,
+        "detail": "repeat ok"
+      },
+      {
+        "name": "反向：最小化不影响主进程存活（恢复后仍可交互）",
+        "ok": true,
+        "detail": "alive"
+      }
+    ],
+    "shots": [
+      "T07863-final.png"
+    ],
+    "_cdp": {}
+  }
+]

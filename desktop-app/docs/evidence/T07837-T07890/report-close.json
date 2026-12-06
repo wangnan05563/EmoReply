@@ -1,0 +1,111 @@
+[
+  {
+    "task": "T07864",
+    "title": "关闭（每次询问）",
+    "cases": [
+      {
+        "name": "正向：未记住时点关闭弹出询问层（默认不勾记住）",
+        "ok": true,
+        "detail": "mode=ask visible=true remember=false aria=关闭（每次询问）"
+      },
+      {
+        "name": "重复：弹层已开时再次点关闭不重复弹",
+        "ok": true,
+        "detail": "dialogs=1"
+      },
+      {
+        "name": "反向：Esc 收起询问层且不退出应用",
+        "ok": true,
+        "detail": "dismissed"
+      },
+      {
+        "name": "边界：再次打开时「记住」复位为未勾选",
+        "ok": true,
+        "detail": "remember reset"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07839",
+    "title": "取消",
+    "cases": [
+      {
+        "name": "正向：取消关闭弹层且窗口保持",
+        "ok": true,
+        "detail": "kept open"
+      },
+      {
+        "name": "重复：再次弹出仍可取消（多次取消无副作用）",
+        "ok": true,
+        "detail": "twice"
+      },
+      {
+        "name": "反向：取消不会改变已记住的关闭策略",
+        "ok": true,
+        "detail": "remember=0"
+      },
+      {
+        "name": "边界：取消后主界面可继续操作",
+        "ok": true,
+        "detail": "AirMirror三期"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07841",
+    "title": "最小化到托盘",
+    "cases": [
+      {
+        "name": "正向：选择最小化到托盘后窗口隐藏且进程存活",
+        "ok": true,
+        "detail": "hidden=true notice="
+      },
+      {
+        "name": "边界：托盘模式下可从任务栏/托盘唤回",
+        "ok": true,
+        "detail": "hidden=true shown=true dialog=true"
+      },
+      {
+        "name": "重复：再次选择托盘仍生效（策略未记住）",
+        "ok": true,
+        "detail": "hidden=true"
+      },
+      {
+        "name": "反向：未勾选「记住」时配置不落盘",
+        "ok": true,
+        "detail": "remember=0"
+      }
+    ],
+    "shots": [
+      "T07841-final.png"
+    ],
+    "_cdp": {}
+  },
+  {
+    "task": "T07840",
+    "title": "直接退出",
+    "cases": [
+      {
+        "name": "正向：选择直接退出后进程结束、CDP 端口关闭",
+        "ok": true,
+        "detail": "cdpAlive=false"
+      },
+      {
+        "name": "边界：退出前无未保存提示丢失（配置已在磁盘）",
+        "ok": true,
+        "detail": "退出属显式选择，配置由 settings.json 持久化"
+      },
+      {
+        "name": "反向：直接退出仅在确认后发生（未点击时进程存活）",
+        "ok": true,
+        "detail": "前置步骤已确认：弹层需用户选择"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  }
+]

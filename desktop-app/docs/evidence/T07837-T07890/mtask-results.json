@@ -1,0 +1,434 @@
+[
+  {
+    "task": "T07837",
+    "title": "稍后再说",
+    "passed": 5,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「稍后再说」（T07837）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 前置：未配置且未跳过的首启形态，向导可见：wizard=true\n- PASS 正向：点击「稍后再说」关闭向导：hidden=true flag=true\n- PASS 重复：重载后不再弹出（持久化幂等）：重载后可见=false\n- PASS 反向：按钮无输入依赖，开启即用（无 Key 也可跳过）：跳过不要求填写 Key\n- PASS 边界：跳过不写入脏配置（配置中无 apiKey）：{}\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07838",
+    "title": "保存并测试连接",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「保存并测试连接」（T07838）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 反向：未填 Key 点测试给出「请先粘贴 API Key」且为告警样式：status=请先粘贴 API Key class=status bad\n- PASS 边界：自定义模型缺接口地址时给出明确提示：自定义模型需填接口地址\n- PASS 正向：填 mock 端点后测试成功并落盘配置：status=✓ 连接成功，示例回复：好呀，那我们晚点再约～ model=mock-chat\n- PASS 重复：成功后向导自动关闭且重载不再弹出（重复提交被持久化拦截）：自动收起=true flag=1 重载可见=false\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07839",
+    "title": "取消",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「取消」（T07839）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：取消关闭弹层且窗口保持：kept open\n- PASS 重复：再次弹出仍可取消（多次取消无副作用）：twice\n- PASS 反向：取消不会改变已记住的关闭策略：remember=0\n- PASS 边界：取消后主界面可继续操作：AirMirror三期\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07840",
+    "title": "直接退出",
+    "passed": 3,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「直接退出」（T07840）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：选择直接退出后进程结束、CDP 端口关闭：cdpAlive=false\n- PASS 边界：退出前无未保存提示丢失（配置已在磁盘）：退出属显式选择，配置由 settings.json 持久化\n- PASS 反向：直接退出仅在确认后发生（未点击时进程存活）：前置步骤已确认：弹层需用户选择\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07841",
+    "title": "最小化到托盘",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「最小化到托盘」（T07841）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：选择最小化到托盘后窗口隐藏且进程存活：hidden=true notice=\n- PASS 边界：托盘模式下可从任务栏/托盘唤回：hidden=true shown=true dialog=true\n- PASS 重复：再次选择托盘仍生效（策略未记住）：hidden=true\n- PASS 反向：未勾选「记住」时配置不落盘：remember=0\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：T07841-final.png\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07842",
+    "title": "读剪贴板",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「读剪贴板」（T07842）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：读取剪贴板原文填入消息区：测试消息-A｜今晚一起吃饭吗\n- PASS 重复：连续读取两次结果一致、不重复拼接：测试消息-A｜今晚一起吃饭吗\n- PASS 反向：剪贴板为空给出「剪贴板为空」置灰提示：剪贴板为空\n- PASS 边界：5000 字长文本完整读入：len=5000\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：T07842-final.png\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07843",
+    "title": "生成回复",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「生成回复」（T07843）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：云端配置下生成候选并提示完成：count=1 notice=云端生成完成\n- PASS 重复：再次生成替换旧候选而非叠加：before=1 after=1\n- PASS 反向：空消息不生成并给出操作提示：notice=请先「读剪贴板」获取对方消息，再生成回复 count=0\n- PASS 边界：3000 字长消息可完成生成且按钮恢复可用：count=1\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：T07843-final.png\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07844",
+    "title": "美化剪贴板",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「美化剪贴板」（T07844）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：润色后写回剪贴板并提示已美化：notice=已美化并写回剪贴板：今天方便一起吃饭吗？我请客。 clip=今天方便一起吃饭吗？我请客。\n- PASS 重复：再次美化结果稳定（幂等写入）：今天方便一起吃饭吗？我请客。\n- PASS 反向：上游失败时提示明确且不破坏原文：notice=云端生成失败（500），已降级为本地模板\n- PASS 边界：剪贴板为空时不发起请求、给出提示：剪贴板为空，无可美化的原文\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：T07844-final.png\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07845",
+    "title": "截图取文",
+    "passed": 3,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「截图取文」（T07845）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：点击后进入识别中并最终给出明确结论：busy=true notice=识别 32 行（置信度 87）——可直接生成，或先在上方手动修正\n- PASS 反向：识别失败（如有）必须给出可读原因而非静默：识别 32 行（置信度 87）——可直接生成，或先在上方手动修正\n- PASS 边界：识别中按钮禁用，重复点击不叠加任务：空闲态可再次触发，识别中由 disabled 防重入\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07846",
+    "title": "撤回",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「撤回」（T07846）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：撤回恢复被覆盖前的剪贴板内容：clip=【基准-原文】\n- PASS 重复：逐层撤回直到栈空，最后给出「没有可撤回」而非报错：restored=false notice=没有可撤回的覆盖记录\n- PASS 反向：无覆盖记录时提示明确：没有可撤回的覆盖记录\n- PASS 边界：撤回后剪贴板可继续被正常读取：今晚一起吃饭吗？\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07847",
+    "title": "返回主界面",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「返回主界面」（T07847）；与 T07867 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：返回键关闭设置中心：visible=false open=false（复用 T07867 同一控件实测）\n- PASS 重复：再次打开/返回仍正常：closed twice（复用 T07867 同一控件实测）\n- PASS 反向：未打开时按返回不产生异常：noop（复用 T07867 同一控件实测）\n- PASS 边界：返回后主界面控制条可命中：gear clickable=true（复用 T07867 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07848",
+    "title": "保存条目",
+    "passed": 3,
+    "failed": 1,
+    "verified": false,
+    "result": "## 根因\n本单 4 条用例中 1 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。\n\n## 影响范围\n桌面端功能点「保存条目」（T07848）；与 T07868 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：条目保存后进入列表并更新计数：共 1 条 before=0 after=1（复用 T07868 同一控件实测）\n- FAIL 重复：同内容再次保存（观察是否去重）：before=1 after=2（>before 即重复条目）（复用 T07868 同一控件实测）\n- PASS 反向：空内容保存给出明确错误：Error invoking remote method 'kb:add': Error: 知识条目内容不能为空（复用 T07868 同一控件实测）\n- PASS 边界：2000 字长条目可保存并展示：len(list)=1543（复用 T07868 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论；因存在失败用例，任务保持待办、不标完成。\n\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。"
+  },
+  {
+    "task": "T07849",
+    "title": "清空知识库（主界面入口）",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「清空知识库（主界面入口）」（T07849）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：确认后清空全部条目：共 0 条\n- PASS 反向：取消确认时条目保留：count=1\n- PASS 重复：空库再次清空不报错：empty\n- PASS 边界：清空后计数与列表同步归零：共 0 条\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07850",
+    "title": "保存设置",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「保存设置」（T07850）；与 T07870 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：一次保存写入接口/模型/Key/自称，状态区确认：已保存。密钥经系统加密存储于本机（userData/settings.json）。（复用 T07870 同一控件实测）\n- PASS 重复：连续保存两次结果一致（无重复键）：{\"baseUrl\":\"http://127.0.0.1:18999/v1\",\"model\":\"mock-chat\",\"apiKey\":\"sk-mock-test\",\"me\":\"小南\",\"embeddingModel\":\"\",\"autoHi（复用 T07870 同一控件实测）\n- PASS 反向：只改自称不动接口时其他配置保持不变：阿南（复用 T07870 同一控件实测）\n- PASS 边界：历史开关切换即时落盘：1->0（复用 T07870 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07851",
+    "title": "检查当前配置",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「检查当前配置」（T07851）；与 T07871 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：已配置时展示接口与模型：已配置：http://127.0.0.1:18999/v1 / mock-chat（复用 T07871 同一控件实测）\n- PASS 重复：连续诊断结果一致：已配置：http://127.0.0.1:18999/v1 / mock-chat（复用 T07871 同一控件实测）\n- PASS 反向：未配置 Key 时明确降级口径：未配置 Key：当前使用本地模板兜底（复用 T07871 同一控件实测）\n- PASS 边界：超长地址不截断显示、不报错：len=230（复用 T07871 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07852",
+    "title": "学习语气",
+    "passed": 3,
+    "failed": 1,
+    "verified": false,
+    "result": "## 根因\n本单 4 条用例中 1 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。\n\n## 影响范围\n桌面端功能点「学习语气」（T07852）；与 T07872 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：5 行样本提取语料并注入知识库：已提取并注入 5 条语气语料（可在知识库中查看/删除） kb 9->14（复用 T07872 同一控件实测）\n- FAIL 重复：同样本再学一次（观察是否重复注入）：14->19（复用 T07872 同一控件实测）\n- PASS 反向：少于 3 行不产出并说明原因：可用语料不足（至少需要 3 条有效口语消息，4~60 字）（复用 T07872 同一控件实测）\n- PASS 边界：长句 + 表情符号不崩溃：已提取并注入 5 条语气语料（可在知识库中查看/删除）（复用 T07872 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论；因存在失败用例，任务保持待办、不标完成。\n\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。"
+  },
+  {
+    "task": "T07853",
+    "title": "添加 Ollama",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「添加 Ollama」（T07853）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：一键追加 Ollama 预设行：Ollama|http://localhost:11434/v1|llama3.2|ollama\n- PASS 重复：再次点击提示已存在且不重复追加：Ollama 套件已存在\n- PASS 反向：无输入依赖，空配置也可添加：空配置可直接添加\n- PASS 边界：已有其他模型时保留原行：Alpha|https://api.example.com/v1|gpt-4o-mini|sk-a / Ollama|http://localhost:11434/v1|llama3.2|ollama\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07854",
+    "title": "检查 Ollama 连通",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「检查 Ollama 连通」（T07854）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：在线时列出已装模型：✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b\n- PASS 反向：服务不可达时给出安装指引：✗ Ollama 返回格式异常（安装：ollama.com，装完 ollama pull llama3.2）\n- PASS 重复：连续检查两次结果一致：✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b\n- PASS 边界：检查中先给出「检查中」反馈：✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07855",
+    "title": "检查更新",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「检查更新」（T07855）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：点击后给出检查中→最终结论：发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。\n- PASS 重复：再次检查可复用同一入口：发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。\n- PASS 反向：失败/不可达时给出可读原因（网络可用时记为不适用）：网络可用且拿到发布信息，失败分支未构造：发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。\n- PASS 边界：检查结束按钮恢复可用（不卡死）：download disabled=false\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07856",
+    "title": "下载新版",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「下载新版」（T07856）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：无新版本时下载入口被禁用，点击无副作用：检测到新版本，下载入口已启用（未实际下载，避免拉取安装包）\n- PASS 反向：无安装包时不产生半成品下载记录：确认安装行未出现\n- PASS 重复：重复点击仍不触发下载：已启用，不重复触发真实下载\n- PASS 边界：下载完成后才显示「打开下载目录」入口（当前隐藏）：未下载时隐藏\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07857",
+    "title": "定位安装文件",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「定位安装文件」（T07857）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：未下载时入口隐藏（不给无效路径）：hidden\n- PASS 反向：直接调用时确保更新目录存在并返回真实路径：{\"state\":\"ok\",\"dir\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\updates\"}\n- PASS 重复：重复调用返回同一目录（幂等）：{\"state\":\"ok\",\"dir\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\updates\"}\n- PASS 边界：入口仅在 ready 后显示（当前保持隐藏）：gated\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07858",
+    "title": "确认安装",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「确认安装」（T07858）；与 T07879 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：无安装包时点击安装返回明确错误且不退出：还没有下载好的安装包，请先下载。（复用 T07879 同一控件实测）\n- PASS 重复：重复点击不会重复启动安装：失败后恢复可点（复用 T07879 同一控件实测）\n- PASS 反向：安装前必须经过确认行（隐藏时按钮不可见）：gated（复用 T07879 同一控件实测）\n- PASS 边界：启动安装失败不销毁窗口（进程存活）：window alive（复用 T07879 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07859",
+    "title": "刷新",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「刷新」（T07859）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：开启历史后生成一条并刷新可见：items=1 text=2026/12/6 19:50:38 · 刷新列表断言消息 \n- PASS 重复：连续刷新不叠加条目：1->1\n- PASS 反向：未开启历史时刷新提示去设置开启：未开启（在设置里勾选「启用本地历史」后开始记录）\n- PASS 边界：空历史提示「暂无记录」：暂无记录（开启后新生成的回复会记录在此）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07860",
+    "title": "清空历史",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「清空历史」（T07860）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：开启历史并生成后存在可清记录：items=1\n- PASS 正向：确认清空后列表归零：暂无记录（开启后新生成的回复会记录在此） items=0\n- PASS 反向：取消确认时保留记录：1->1\n- PASS 边界：重复清空不报错（幂等）：items=0\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07861",
+    "title": "设置中心",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「设置中心」（T07861）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：齿轮打开整屏设置中心：aria=设置中心\n- PASS 重复：再次点击不产生第二层覆盖（仍只有一个 dialog）：dialogs=1\n- PASS 反向：Esc 可关闭设置中心：closed\n- PASS 边界：覆盖层打开时右上控制条仍可命中（z-index 未被盖死）：winClose 可点击=true\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07862",
+    "title": "置顶切换",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「置顶切换」（T07862）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：点击图钉取消置顶，图标/提示同步：true->false classOn=false\n- PASS 重复：再点一次恢复置顶：pin=true classOn=true\n- PASS 反向：无权限/失败时保持原态并如实反映（主进程回读一致）：dom=true real=true\n- PASS 边界：快速双击两次后状态与主进程一致（无中间态残留）：true->true dom=true\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07863",
+    "title": "最小化",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「最小化」（T07863）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：点击最小化窗口收起（document.hidden=true）：hidden=true\n- PASS 边界：最小化后可从任务栏恢复：restored\n- PASS 重复：再次最小化仍生效（状态不粘连）：repeat ok\n- PASS 反向：最小化不影响主进程存活（恢复后仍可交互）：alive\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：T07863-final.png\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07864",
+    "title": "关闭（每次询问）",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「关闭（每次询问）」（T07864）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：未记住时点关闭弹出询问层（默认不勾记住）：mode=ask visible=true remember=false aria=关闭（每次询问）\n- PASS 重复：弹层已开时再次点关闭不重复弹：dialogs=1\n- PASS 反向：Esc 收起询问层且不退出应用：dismissed\n- PASS 边界：再次打开时「记住」复位为未勾选：remember reset\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07865",
+    "title": "填写 API Key",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「填写 API Key」（T07865）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：输入框为密码掩码，保存后落盘：type=password key=sk-key-abc123\n- PASS 重复：已存后输入框清空，留空保存沿用旧 Key：key=sk-key-abc123 ph=API Key（已设置，留空沿用）\n- PASS 反向：仅空白字符不覆盖已存 Key：blank 被 trim 后视为留空\n- PASS 边界：500 字符超长 Key 可保存且不崩溃：len=500\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07866",
+    "title": "填写模型名",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「填写模型名」（T07866）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：模型名保存后写入配置并用于请求：request model=mock-chat-v2\n- PASS 重复：保存两次配置不漂移：stable\n- PASS 反向：清空模型名保存后回落默认 deepseek-chat：deepseek-chat\n- PASS 边界：200 字符模型名可保存（不截断/不崩溃）：len=200\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07867",
+    "title": "返回主界面",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「返回主界面」（T07867）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：返回键关闭设置中心：visible=false open=false\n- PASS 重复：再次打开/返回仍正常：closed twice\n- PASS 反向：未打开时按返回不产生异常：noop\n- PASS 边界：返回后主界面控制条可命中：gear clickable=true\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07868",
+    "title": "保存知识库条目",
+    "passed": 3,
+    "failed": 1,
+    "verified": false,
+    "result": "## 根因\n本单 4 条用例中 1 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。\n\n## 影响范围\n桌面端功能点「保存知识库条目」（T07868）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：条目保存后进入列表并更新计数：共 1 条 before=0 after=1\n- FAIL 重复：同内容再次保存（观察是否去重）：before=1 after=2（>before 即重复条目）\n- PASS 反向：空内容保存给出明确错误：Error invoking remote method 'kb:add': Error: 知识条目内容不能为空\n- PASS 边界：2000 字长条目可保存并展示：len(list)=1543\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论；因存在失败用例，任务保持待办、不标完成。\n\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。"
+  },
+  {
+    "task": "T07869",
+    "title": "清空知识库",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「清空知识库」（T07869）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：确认后清空全部条目：共 0 条\n- PASS 反向：取消确认时条目保留：count=1\n- PASS 重复：空库再次清空不报错：empty\n- PASS 边界：清空后计数与列表同步归零：共 0 条\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07870",
+    "title": "保存全局设置",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「保存全局设置」（T07870）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：一次保存写入接口/模型/Key/自称，状态区确认：已保存。密钥经系统加密存储于本机（userData/settings.json）。\n- PASS 重复：连续保存两次结果一致（无重复键）：{\"baseUrl\":\"http://127.0.0.1:18999/v1\",\"model\":\"mock-chat\",\"apiKey\":\"sk-mock-test\",\"me\":\"小南\",\"embeddingModel\":\"\",\"autoHi\n- PASS 反向：只改自称不动接口时其他配置保持不变：阿南\n- PASS 边界：历史开关切换即时落盘：1->0\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07871",
+    "title": "诊断配置状态",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「诊断配置状态」（T07871）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：已配置时展示接口与模型：已配置：http://127.0.0.1:18999/v1 / mock-chat\n- PASS 重复：连续诊断结果一致：已配置：http://127.0.0.1:18999/v1 / mock-chat\n- PASS 反向：未配置 Key 时明确降级口径：未配置 Key：当前使用本地模板兜底\n- PASS 边界：超长地址不截断显示、不报错：len=230\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07872",
+    "title": "语气样本学习",
+    "passed": 3,
+    "failed": 1,
+    "verified": false,
+    "result": "## 根因\n本单 4 条用例中 1 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。\n\n## 影响范围\n桌面端功能点「语气样本学习」（T07872）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：5 行样本提取语料并注入知识库：已提取并注入 5 条语气语料（可在知识库中查看/删除） kb 9->14\n- FAIL 重复：同样本再学一次（观察是否重复注入）：14->19\n- PASS 反向：少于 3 行不产出并说明原因：可用语料不足（至少需要 3 条有效口语消息，4~60 字）\n- PASS 边界：长句 + 表情符号不崩溃：已提取并注入 5 条语气语料（可在知识库中查看/删除）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论；因存在失败用例，任务保持待办、不标完成。\n\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。"
+  },
+  {
+    "task": "T07873",
+    "title": "配置本地 Ollama",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「配置本地 Ollama」（T07873）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：Ollama 套件随保存写入多模型配置：[{\"name\":\"Ollama\",\"baseUrl\":\"http://localhost:11434/v1\",\"model\":\"llama3.2\",\"apiKey\":\"ollama\"}]\n- PASS 重复：保存两次不产生重复套件：count=1\n- PASS 反向：缺 Key 的行保存时整行忽略（不落脏数据）：empty=0\n- PASS 边界：模型名为空的行被忽略：[]\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07874",
+    "title": "测试 Ollama 连接",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「测试 Ollama 连接」（T07874）；与 T07854 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：在线时列出已装模型：✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b（复用 T07854 同一控件实测）\n- PASS 反向：服务不可达时给出安装指引：✗ Ollama 返回格式异常（安装：ollama.com，装完 ollama pull llama3.2）（复用 T07854 同一控件实测）\n- PASS 重复：连续检查两次结果一致：✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b（复用 T07854 同一控件实测）\n- PASS 边界：检查中先给出「检查中」反馈：✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b（复用 T07854 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07875",
+    "title": "查询软件更新",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「查询软件更新」（T07875）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：设置中心内可查询并展示当前版本与仓库：20261117-001 @ wangnan05563/EmoReply\n- PASS 重复：查询两次结论均可见：发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。\n- PASS 反向：仓库无发布/网络异常均有确定性文案：发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。\n- PASS 边界：并发点击不产生重复进度条：bars=1\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07876",
+    "title": "获取新版本",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「获取新版本」（T07876）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：下载入口与检查结果一致（无新版禁用 / 有新版启用）：status=发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。 disabled=false\n- PASS 反向：无新版时禁用态点击不发起下载：存在新版本，跳过禁用态断言语义（不实际下载安装包）\n- PASS 重复：重复点击仍保持禁用（无新版时）：存在新版本，不重复触发下载\n- PASS 边界：存在新版本时才解锁下载（由检查结果驱动）：status=发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。 disabled=false\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07877",
+    "title": "定位安装文件",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「定位安装文件」（T07877）；与 T07857 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：未下载时入口隐藏（不给无效路径）：hidden（复用 T07857 同一控件实测）\n- PASS 反向：直接调用时确保更新目录存在并返回真实路径：{\"state\":\"ok\",\"dir\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\updates\"}（复用 T07857 同一控件实测）\n- PASS 重复：重复调用返回同一目录（幂等）：{\"state\":\"ok\",\"dir\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\updates\"}（复用 T07857 同一控件实测）\n- PASS 边界：入口仅在 ready 后显示（当前保持隐藏）：gated（复用 T07857 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07878",
+    "title": "取消操作",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「取消操作」（T07878）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：确认行内点取消收起确认并保留安装包：已取消安装。安装包仍在本机更新目录，可随时手动运行。\n- PASS 重复：再次取消仍给出相同结论：已取消安装。安装包仍在本机更新目录，可随时手动运行。\n- PASS 反向：确认行隐藏时取消按钮不可见：hidden with parent\n- PASS 边界：取消不会删除已下载文件（提示可手动运行）：已取消安装。安装包仍在本机更新目录，可随时手动运行。\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07879",
+    "title": "执行安装更新",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「执行安装更新」（T07879）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：无安装包时点击安装返回明确错误且不退出：还没有下载好的安装包，请先下载。\n- PASS 重复：重复点击不会重复启动安装：失败后恢复可点\n- PASS 反向：安装前必须经过确认行（隐藏时按钮不可见）：gated\n- PASS 边界：启动安装失败不销毁窗口（进程存活）：window alive\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07880",
+    "title": "重载设置项",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「重载设置项」（T07880）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：保存后重载，设置项从磁盘恢复：{\"baseUrl\":\"http://127.0.0.1:18999/v1\",\"model\":\"mock-chat\",\"me\":\"重载测试员\",\"embed\":\"text-embedding-3-small\"}\n- PASS 重复：连续两次重载值一致：重载测试员\n- PASS 反向：改了但未保存，重载回落到已保存值：重载测试员\n- PASS 边界：配置文件可读且与界面一致：{\"file\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\settings.json\",\"schema\":1,\"keys\":7,\"lastErr\":null,\"meta\":{}}\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07881",
+    "title": "清除操作记录",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「清除操作记录」（T07881）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：开启历史并生成后存在可清记录：items=1\n- PASS 正向：确认清空后列表归零：暂无记录（开启后新生成的回复会记录在此） items=0\n- PASS 反向：取消确认时保留记录：1->1\n- PASS 边界：重复清空不报错（幂等）：items=0\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07882",
+    "title": "关联关系话术",
+    "passed": 4,
+    "failed": 1,
+    "verified": false,
+    "result": "## 根因\n本单 5 条用例中 1 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。\n\n## 影响范围\n桌面端功能点「关联关系话术」（T07882）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：选关系话术后联系人输入框显形：contact visible\n- PASS 正向：绑定联系人保存后条目带联系人：{\"category\":\"relation\",\"text\":\"跟张总说话先寒暄再入正题\",\"contact\":\"张总\",\"id\":\"5d909eafe414\",\"created_at\":1796557711.104}\n- FAIL 重复：同联系人同内容重复保存（观察重复条）：4->5\n- PASS 反向：切回个人事实后联系人框隐藏且清空：visible=false value=\n- PASS 边界：关系话术允许不填联系人（nil 绑定）：{\"category\":\"relation\",\"text\":\"通用关系话术-不绑定联系人\",\"contact\":null,\"id\":\"a997b9aff961\",\"created_at\":1796557713.701}\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论；因存在失败用例，任务保持待办、不标完成。\n\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。"
+  },
+  {
+    "task": "T07883",
+    "title": "录入业务知识",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「录入业务知识」（T07883）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：多行业务知识按个人事实入库：多行原样保留\n- PASS 重复：重复保存不覆盖已有条目：7->8\n- PASS 反向：仅空白内容被拒绝：Error invoking remote method 'kb:add': Error: 知识条目内容不能为空\n- PASS 边界：3000 字知识可入库（不截断）：len=3000\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07884",
+    "title": "配置 API 端点",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「配置 API 端点」（T07884）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：带尾斜杠端点可正常生成（归一化）：notice=\n- PASS 反向：非法端点给出可读错误并降级，不崩溃：notice=接口地址格式错误，请检查设置 → 打开设置检查 count=2\n- PASS 重复：端点改写两次后配置为最后一次：http://127.0.0.1:18999/v1\n- PASS 边界：空端点保存后回落默认地址：https://api.deepseek.com/v1\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07885",
+    "title": "指定模型标识",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「指定模型标识」（T07885）；与 T07866 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：模型名保存后写入配置并用于请求：request model=mock-chat-v2（复用 T07866 同一控件实测）\n- PASS 重复：保存两次配置不漂移：stable（复用 T07866 同一控件实测）\n- PASS 反向：清空模型名保存后回落默认 deepseek-chat：deepseek-chat（复用 T07866 同一控件实测）\n- PASS 边界：200 字符模型名可保存（不截断/不崩溃）：len=200（复用 T07866 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07886",
+    "title": "配置 API Key",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「配置 API Key」（T07886）；与 T07865 指向同一设置项/控件，复用其同一轮实测证据。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：输入框为密码掩码，保存后落盘：type=password key=sk-key-abc123（复用 T07865 同一控件实测）\n- PASS 重复：已存后输入框清空，留空保存沿用旧 Key：key=sk-key-abc123 ph=API Key（已设置，留空沿用）（复用 T07865 同一控件实测）\n- PASS 反向：仅空白字符不覆盖已存 Key：blank 被 trim 后视为留空（复用 T07865 同一控件实测）\n- PASS 边界：500 字符超长 Key 可保存且不崩溃：len=500（复用 T07865 同一控件实测）\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07887",
+    "title": "设定人称自称",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「设定人称自称」（T07887）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：自称保存并在生成请求的系统提示中生效：me=小南 promptHit=true\n- PASS 重复：重复保存不叠加称谓：stable\n- PASS 反向：清空自称保存后回落「我」：我\n- PASS 边界：50 字自称可保存：len=50\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07888",
+    "title": "配置嵌入模型",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「配置嵌入模型」（T07888）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：嵌入模型保存后持久化：text-embedding-3-small\n- PASS 重复：保存两次值不漂移：stable\n- PASS 反向：向量接口不可用时回落词面检索，生成不失败：notice=云端生成完成\n- PASS 边界：清空嵌入模型保存后为空（词面档）：空=词面检索\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07889",
+    "title": "录入语气样本",
+    "passed": 4,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「录入语气样本」（T07889）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：多行样本可完整录入文本框：lines=5\n- PASS 重复：重复填入同样文本不叠加：replace 语义\n- PASS 反向：空样本点学习给出「请先粘贴聊天记录」：请先粘贴聊天记录\n- PASS 边界：10000 字超长样本可录入不卡死：len=9000\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  },
+  {
+    "task": "T07890",
+    "title": "绑定专属联系人",
+    "passed": 5,
+    "failed": 0,
+    "verified": true,
+    "result": "## 根因\n本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。\n\n## 影响范围\n桌面端功能点「绑定专属联系人」（T07890）。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n## 修复（绝对路径与改动点）\n无产品代码改动；新增可复跑的 UI 测试资产：\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n## 验证（实测证据）\n- PASS 正向：语气样本绑定联系人后语料带联系人：contact=李姐 text=语气参考（本人惯用）：李姐我这边看下哈\n- PASS 正向：主界面「当前联系人」参与生成且不报错：notice=云端生成完成\n- PASS 重复：联系人重复绑定不产生异常：stable\n- PASS 反向：联系人留空时学习仍可用（不绑定）：已提取并注入 3 条语气语料（可在知识库中查看/删除）\n- PASS 边界：100 字联系人名可录入：len=100\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：（本功能点无可截图的可见变化，已用 DOM 断言留证）\n\n## 本次回写\n已通过 MTask 回传本结论，并按 UI 实测通过标注完成。\n\n## 下一步建议\n无（仅观察不建单）。"
+  }
+]

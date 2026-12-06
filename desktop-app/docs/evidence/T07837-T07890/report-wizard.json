@@ -1,0 +1,63 @@
+[
+  {
+    "task": "T07837",
+    "title": "稍后再说",
+    "cases": [
+      {
+        "name": "前置：未配置且未跳过的首启形态，向导可见",
+        "ok": true,
+        "detail": "wizard=true"
+      },
+      {
+        "name": "正向：点击「稍后再说」关闭向导",
+        "ok": true,
+        "detail": "hidden=true flag=true"
+      },
+      {
+        "name": "重复：重载后不再弹出（持久化幂等）",
+        "ok": true,
+        "detail": "重载后可见=false"
+      },
+      {
+        "name": "反向：按钮无输入依赖，开启即用（无 Key 也可跳过）",
+        "ok": true,
+        "detail": "跳过不要求填写 Key"
+      },
+      {
+        "name": "边界：跳过不写入脏配置（配置中无 apiKey）",
+        "ok": true,
+        "detail": "{}"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07838",
+    "title": "保存并测试连接",
+    "cases": [
+      {
+        "name": "反向：未填 Key 点测试给出「请先粘贴 API Key」且为告警样式",
+        "ok": true,
+        "detail": "status=请先粘贴 API Key class=status bad"
+      },
+      {
+        "name": "边界：自定义模型缺接口地址时给出明确提示",
+        "ok": true,
+        "detail": "自定义模型需填接口地址"
+      },
+      {
+        "name": "正向：填 mock 端点后测试成功并落盘配置",
+        "ok": true,
+        "detail": "status=✓ 连接成功，示例回复：好呀，那我们晚点再约～ model=mock-chat"
+      },
+      {
+        "name": "重复：成功后向导自动关闭且重载不再弹出（重复提交被持久化拦截）",
+        "ok": true,
+        "detail": "自动收起=true flag=1 重载可见=false"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  }
+]

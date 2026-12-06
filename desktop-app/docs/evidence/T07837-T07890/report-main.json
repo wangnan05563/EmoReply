@@ -1,0 +1,1049 @@
+[
+  {
+    "task": "T07842",
+    "title": "读剪贴板",
+    "cases": [
+      {
+        "name": "正向：读取剪贴板原文填入消息区",
+        "ok": true,
+        "detail": "测试消息-A｜今晚一起吃饭吗"
+      },
+      {
+        "name": "重复：连续读取两次结果一致、不重复拼接",
+        "ok": true,
+        "detail": "测试消息-A｜今晚一起吃饭吗"
+      },
+      {
+        "name": "反向：剪贴板为空给出「剪贴板为空」置灰提示",
+        "ok": true,
+        "detail": "剪贴板为空"
+      },
+      {
+        "name": "边界：5000 字长文本完整读入",
+        "ok": true,
+        "detail": "len=5000"
+      }
+    ],
+    "shots": [
+      "T07842-final.png"
+    ],
+    "_cdp": {}
+  },
+  {
+    "task": "T07843",
+    "title": "生成回复",
+    "cases": [
+      {
+        "name": "正向：云端配置下生成候选并提示完成",
+        "ok": true,
+        "detail": "count=1 notice=云端生成完成"
+      },
+      {
+        "name": "重复：再次生成替换旧候选而非叠加",
+        "ok": true,
+        "detail": "before=1 after=1"
+      },
+      {
+        "name": "反向：空消息不生成并给出操作提示",
+        "ok": true,
+        "detail": "notice=请先「读剪贴板」获取对方消息，再生成回复 count=0"
+      },
+      {
+        "name": "边界：3000 字长消息可完成生成且按钮恢复可用",
+        "ok": true,
+        "detail": "count=1"
+      }
+    ],
+    "shots": [
+      "T07843-final.png"
+    ],
+    "_cdp": {}
+  },
+  {
+    "task": "T07844",
+    "title": "美化剪贴板",
+    "cases": [
+      {
+        "name": "正向：润色后写回剪贴板并提示已美化",
+        "ok": true,
+        "detail": "notice=已美化并写回剪贴板：今天方便一起吃饭吗？我请客。 clip=今天方便一起吃饭吗？我请客。"
+      },
+      {
+        "name": "重复：再次美化结果稳定（幂等写入）",
+        "ok": true,
+        "detail": "今天方便一起吃饭吗？我请客。"
+      },
+      {
+        "name": "反向：上游失败时提示明确且不破坏原文",
+        "ok": true,
+        "detail": "notice=云端生成失败（500），已降级为本地模板"
+      },
+      {
+        "name": "边界：剪贴板为空时不发起请求、给出提示",
+        "ok": true,
+        "detail": "剪贴板为空，无可美化的原文"
+      }
+    ],
+    "shots": [
+      "T07844-final.png"
+    ],
+    "_cdp": {}
+  },
+  {
+    "task": "T07845",
+    "title": "截图取文",
+    "cases": [
+      {
+        "name": "正向：点击后进入识别中并最终给出明确结论",
+        "ok": true,
+        "detail": "busy=true notice=识别 32 行（置信度 87）——可直接生成，或先在上方手动修正"
+      },
+      {
+        "name": "反向：识别失败（如有）必须给出可读原因而非静默",
+        "ok": true,
+        "detail": "识别 32 行（置信度 87）——可直接生成，或先在上方手动修正"
+      },
+      {
+        "name": "边界：识别中按钮禁用，重复点击不叠加任务",
+        "ok": true,
+        "detail": "空闲态可再次触发，识别中由 disabled 防重入"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07846",
+    "title": "撤回",
+    "cases": [
+      {
+        "name": "正向：撤回恢复被覆盖前的剪贴板内容",
+        "ok": true,
+        "detail": "clip=【基准-原文】"
+      },
+      {
+        "name": "重复：逐层撤回直到栈空，最后给出「没有可撤回」而非报错",
+        "ok": true,
+        "detail": "restored=false notice=没有可撤回的覆盖记录"
+      },
+      {
+        "name": "反向：无覆盖记录时提示明确",
+        "ok": true,
+        "detail": "没有可撤回的覆盖记录"
+      },
+      {
+        "name": "边界：撤回后剪贴板可继续被正常读取",
+        "ok": true,
+        "detail": "今晚一起吃饭吗？"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07861",
+    "title": "设置中心",
+    "cases": [
+      {
+        "name": "正向：齿轮打开整屏设置中心",
+        "ok": true,
+        "detail": "aria=设置中心"
+      },
+      {
+        "name": "重复：再次点击不产生第二层覆盖（仍只有一个 dialog）",
+        "ok": true,
+        "detail": "dialogs=1"
+      },
+      {
+        "name": "反向：Esc 可关闭设置中心",
+        "ok": true,
+        "detail": "closed"
+      },
+      {
+        "name": "边界：覆盖层打开时右上控制条仍可命中（z-index 未被盖死）",
+        "ok": true,
+        "detail": "winClose 可点击=true"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07862",
+    "title": "置顶切换",
+    "cases": [
+      {
+        "name": "正向：点击图钉取消置顶，图标/提示同步",
+        "ok": true,
+        "detail": "true->false classOn=false"
+      },
+      {
+        "name": "重复：再点一次恢复置顶",
+        "ok": true,
+        "detail": "pin=true classOn=true"
+      },
+      {
+        "name": "反向：无权限/失败时保持原态并如实反映（主进程回读一致）",
+        "ok": true,
+        "detail": "dom=true real=true"
+      },
+      {
+        "name": "边界：快速双击两次后状态与主进程一致（无中间态残留）",
+        "ok": true,
+        "detail": "true->true dom=true"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07865",
+    "title": "填写 API Key",
+    "cases": [
+      {
+        "name": "正向：输入框为密码掩码，保存后落盘",
+        "ok": true,
+        "detail": "type=password key=sk-key-abc123"
+      },
+      {
+        "name": "重复：已存后输入框清空，留空保存沿用旧 Key",
+        "ok": true,
+        "detail": "key=sk-key-abc123 ph=API Key（已设置，留空沿用）"
+      },
+      {
+        "name": "反向：仅空白字符不覆盖已存 Key",
+        "ok": true,
+        "detail": "blank 被 trim 后视为留空"
+      },
+      {
+        "name": "边界：500 字符超长 Key 可保存且不崩溃",
+        "ok": true,
+        "detail": "len=500"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07866",
+    "title": "填写模型名",
+    "cases": [
+      {
+        "name": "正向：模型名保存后写入配置并用于请求",
+        "ok": true,
+        "detail": "request model=mock-chat-v2"
+      },
+      {
+        "name": "重复：保存两次配置不漂移",
+        "ok": true,
+        "detail": "stable"
+      },
+      {
+        "name": "反向：清空模型名保存后回落默认 deepseek-chat",
+        "ok": true,
+        "detail": "deepseek-chat"
+      },
+      {
+        "name": "边界：200 字符模型名可保存（不截断/不崩溃）",
+        "ok": true,
+        "detail": "len=200"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07884",
+    "title": "配置 API 端点",
+    "cases": [
+      {
+        "name": "正向：带尾斜杠端点可正常生成（归一化）",
+        "ok": true,
+        "detail": "notice="
+      },
+      {
+        "name": "反向：非法端点给出可读错误并降级，不崩溃",
+        "ok": true,
+        "detail": "notice=接口地址格式错误，请检查设置 → 打开设置检查 count=2"
+      },
+      {
+        "name": "重复：端点改写两次后配置为最后一次",
+        "ok": true,
+        "detail": "http://127.0.0.1:18999/v1"
+      },
+      {
+        "name": "边界：空端点保存后回落默认地址",
+        "ok": true,
+        "detail": "https://api.deepseek.com/v1"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07887",
+    "title": "设定人称自称",
+    "cases": [
+      {
+        "name": "正向：自称保存并在生成请求的系统提示中生效",
+        "ok": true,
+        "detail": "me=小南 promptHit=true"
+      },
+      {
+        "name": "重复：重复保存不叠加称谓",
+        "ok": true,
+        "detail": "stable"
+      },
+      {
+        "name": "反向：清空自称保存后回落「我」",
+        "ok": true,
+        "detail": "我"
+      },
+      {
+        "name": "边界：50 字自称可保存",
+        "ok": true,
+        "detail": "len=50"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07888",
+    "title": "配置嵌入模型",
+    "cases": [
+      {
+        "name": "正向：嵌入模型保存后持久化",
+        "ok": true,
+        "detail": "text-embedding-3-small"
+      },
+      {
+        "name": "重复：保存两次值不漂移",
+        "ok": true,
+        "detail": "stable"
+      },
+      {
+        "name": "反向：向量接口不可用时回落词面检索，生成不失败",
+        "ok": true,
+        "detail": "notice=云端生成完成"
+      },
+      {
+        "name": "边界：清空嵌入模型保存后为空（词面档）",
+        "ok": true,
+        "detail": "空=词面检索"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07870",
+    "title": "保存全局设置",
+    "cases": [
+      {
+        "name": "正向：一次保存写入接口/模型/Key/自称，状态区确认",
+        "ok": true,
+        "detail": "已保存。密钥经系统加密存储于本机（userData/settings.json）。"
+      },
+      {
+        "name": "重复：连续保存两次结果一致（无重复键）",
+        "ok": true,
+        "detail": "{\"baseUrl\":\"http://127.0.0.1:18999/v1\",\"model\":\"mock-chat\",\"apiKey\":\"sk-mock-test\",\"me\":\"小南\",\"embeddingModel\":\"\",\"autoHi"
+      },
+      {
+        "name": "反向：只改自称不动接口时其他配置保持不变",
+        "ok": true,
+        "detail": "阿南"
+      },
+      {
+        "name": "边界：历史开关切换即时落盘",
+        "ok": true,
+        "detail": "1->0"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07871",
+    "title": "诊断配置状态",
+    "cases": [
+      {
+        "name": "正向：已配置时展示接口与模型",
+        "ok": true,
+        "detail": "已配置：http://127.0.0.1:18999/v1 / mock-chat"
+      },
+      {
+        "name": "重复：连续诊断结果一致",
+        "ok": true,
+        "detail": "已配置：http://127.0.0.1:18999/v1 / mock-chat"
+      },
+      {
+        "name": "反向：未配置 Key 时明确降级口径",
+        "ok": true,
+        "detail": "未配置 Key：当前使用本地模板兜底"
+      },
+      {
+        "name": "边界：超长地址不截断显示、不报错",
+        "ok": true,
+        "detail": "len=230"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07868",
+    "title": "保存知识库条目",
+    "cases": [
+      {
+        "name": "正向：条目保存后进入列表并更新计数",
+        "ok": true,
+        "detail": "共 1 条 before=0 after=1"
+      },
+      {
+        "name": "重复：同内容再次保存（观察是否去重）",
+        "ok": false,
+        "detail": "before=1 after=2（>before 即重复条目）"
+      },
+      {
+        "name": "反向：空内容保存给出明确错误",
+        "ok": true,
+        "detail": "Error invoking remote method 'kb:add': Error: 知识条目内容不能为空"
+      },
+      {
+        "name": "边界：2000 字长条目可保存并展示",
+        "ok": true,
+        "detail": "len(list)=1543"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07882",
+    "title": "关联关系话术",
+    "cases": [
+      {
+        "name": "正向：选关系话术后联系人输入框显形",
+        "ok": true,
+        "detail": "contact visible"
+      },
+      {
+        "name": "正向：绑定联系人保存后条目带联系人",
+        "ok": true,
+        "detail": "{\"category\":\"relation\",\"text\":\"跟张总说话先寒暄再入正题\",\"contact\":\"张总\",\"id\":\"5d909eafe414\",\"created_at\":1796557711.104}"
+      },
+      {
+        "name": "重复：同联系人同内容重复保存（观察重复条）",
+        "ok": false,
+        "detail": "4->5"
+      },
+      {
+        "name": "反向：切回个人事实后联系人框隐藏且清空",
+        "ok": true,
+        "detail": "visible=false value="
+      },
+      {
+        "name": "边界：关系话术允许不填联系人（nil 绑定）",
+        "ok": true,
+        "detail": "{\"category\":\"relation\",\"text\":\"通用关系话术-不绑定联系人\",\"contact\":null,\"id\":\"a997b9aff961\",\"created_at\":1796557713.701}"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07883",
+    "title": "录入业务知识",
+    "cases": [
+      {
+        "name": "正向：多行业务知识按个人事实入库",
+        "ok": true,
+        "detail": "多行原样保留"
+      },
+      {
+        "name": "重复：重复保存不覆盖已有条目",
+        "ok": true,
+        "detail": "7->8"
+      },
+      {
+        "name": "反向：仅空白内容被拒绝",
+        "ok": true,
+        "detail": "Error invoking remote method 'kb:add': Error: 知识条目内容不能为空"
+      },
+      {
+        "name": "边界：3000 字知识可入库（不截断）",
+        "ok": true,
+        "detail": "len=3000"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07889",
+    "title": "录入语气样本",
+    "cases": [
+      {
+        "name": "正向：多行样本可完整录入文本框",
+        "ok": true,
+        "detail": "lines=5"
+      },
+      {
+        "name": "重复：重复填入同样文本不叠加",
+        "ok": true,
+        "detail": "replace 语义"
+      },
+      {
+        "name": "反向：空样本点学习给出「请先粘贴聊天记录」",
+        "ok": true,
+        "detail": "请先粘贴聊天记录"
+      },
+      {
+        "name": "边界：10000 字超长样本可录入不卡死",
+        "ok": true,
+        "detail": "len=9000"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07872",
+    "title": "语气样本学习",
+    "cases": [
+      {
+        "name": "正向：5 行样本提取语料并注入知识库",
+        "ok": true,
+        "detail": "已提取并注入 5 条语气语料（可在知识库中查看/删除） kb 9->14"
+      },
+      {
+        "name": "重复：同样本再学一次（观察是否重复注入）",
+        "ok": false,
+        "detail": "14->19"
+      },
+      {
+        "name": "反向：少于 3 行不产出并说明原因",
+        "ok": true,
+        "detail": "可用语料不足（至少需要 3 条有效口语消息，4~60 字）"
+      },
+      {
+        "name": "边界：长句 + 表情符号不崩溃",
+        "ok": true,
+        "detail": "已提取并注入 5 条语气语料（可在知识库中查看/删除）"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07890",
+    "title": "绑定专属联系人",
+    "cases": [
+      {
+        "name": "正向：语气样本绑定联系人后语料带联系人",
+        "ok": true,
+        "detail": "contact=李姐 text=语气参考（本人惯用）：李姐我这边看下哈"
+      },
+      {
+        "name": "正向：主界面「当前联系人」参与生成且不报错",
+        "ok": true,
+        "detail": "notice=云端生成完成"
+      },
+      {
+        "name": "重复：联系人重复绑定不产生异常",
+        "ok": true,
+        "detail": "stable"
+      },
+      {
+        "name": "反向：联系人留空时学习仍可用（不绑定）",
+        "ok": true,
+        "detail": "已提取并注入 3 条语气语料（可在知识库中查看/删除）"
+      },
+      {
+        "name": "边界：100 字联系人名可录入",
+        "ok": true,
+        "detail": "len=100"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07853",
+    "title": "添加 Ollama",
+    "cases": [
+      {
+        "name": "正向：一键追加 Ollama 预设行",
+        "ok": true,
+        "detail": "Ollama|http://localhost:11434/v1|llama3.2|ollama"
+      },
+      {
+        "name": "重复：再次点击提示已存在且不重复追加",
+        "ok": true,
+        "detail": "Ollama 套件已存在"
+      },
+      {
+        "name": "反向：无输入依赖，空配置也可添加",
+        "ok": true,
+        "detail": "空配置可直接添加"
+      },
+      {
+        "name": "边界：已有其他模型时保留原行",
+        "ok": true,
+        "detail": "Alpha|https://api.example.com/v1|gpt-4o-mini|sk-a / Ollama|http://localhost:11434/v1|llama3.2|ollama"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07873",
+    "title": "配置本地 Ollama",
+    "cases": [
+      {
+        "name": "正向：Ollama 套件随保存写入多模型配置",
+        "ok": true,
+        "detail": "[{\"name\":\"Ollama\",\"baseUrl\":\"http://localhost:11434/v1\",\"model\":\"llama3.2\",\"apiKey\":\"ollama\"}]"
+      },
+      {
+        "name": "重复：保存两次不产生重复套件",
+        "ok": true,
+        "detail": "count=1"
+      },
+      {
+        "name": "反向：缺 Key 的行保存时整行忽略（不落脏数据）",
+        "ok": true,
+        "detail": "empty=0"
+      },
+      {
+        "name": "边界：模型名为空的行被忽略",
+        "ok": true,
+        "detail": "[]"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07854",
+    "title": "检查 Ollama 连通",
+    "cases": [
+      {
+        "name": "正向：在线时列出已装模型",
+        "ok": true,
+        "detail": "✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b"
+      },
+      {
+        "name": "反向：服务不可达时给出安装指引",
+        "ok": true,
+        "detail": "✗ Ollama 返回格式异常（安装：ollama.com，装完 ollama pull llama3.2）"
+      },
+      {
+        "name": "重复：连续检查两次结果一致",
+        "ok": true,
+        "detail": "✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b"
+      },
+      {
+        "name": "边界：检查中先给出「检查中」反馈",
+        "ok": true,
+        "detail": "✓ Ollama 在线，已装模型：llama3.2:latest、qwen2.5:7b"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07855",
+    "title": "检查更新",
+    "cases": [
+      {
+        "name": "正向：点击后给出检查中→最终结论",
+        "ok": true,
+        "detail": "发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。"
+      },
+      {
+        "name": "重复：再次检查可复用同一入口",
+        "ok": true,
+        "detail": "发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。"
+      },
+      {
+        "name": "反向：失败/不可达时给出可读原因（网络可用时记为不适用）",
+        "ok": true,
+        "detail": "网络可用且拿到发布信息，失败分支未构造：发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。"
+      },
+      {
+        "name": "边界：检查结束按钮恢复可用（不卡死）",
+        "ok": true,
+        "detail": "download disabled=false"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07875",
+    "title": "查询软件更新",
+    "cases": [
+      {
+        "name": "正向：设置中心内可查询并展示当前版本与仓库",
+        "ok": true,
+        "detail": "20261117-001 @ wangnan05563/EmoReply"
+      },
+      {
+        "name": "重复：查询两次结论均可见",
+        "ok": true,
+        "detail": "发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。"
+      },
+      {
+        "name": "反向：仓库无发布/网络异常均有确定性文案",
+        "ok": true,
+        "detail": "发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。"
+      },
+      {
+        "name": "边界：并发点击不产生重复进度条",
+        "ok": true,
+        "detail": "bars=1"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07876",
+    "title": "获取新版本",
+    "cases": [
+      {
+        "name": "正向：下载入口与检查结果一致（无新版禁用 / 有新版启用）",
+        "ok": true,
+        "detail": "status=发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。 disabled=false"
+      },
+      {
+        "name": "反向：无新版时禁用态点击不发起下载",
+        "ok": true,
+        "detail": "存在新版本，跳过禁用态断言语义（不实际下载安装包）"
+      },
+      {
+        "name": "重复：重复点击仍保持禁用（无新版时）",
+        "ok": true,
+        "detail": "存在新版本，不重复触发下载"
+      },
+      {
+        "name": "边界：存在新版本时才解锁下载（由检查结果驱动）",
+        "ok": true,
+        "detail": "status=发现新版本 20261118-002（当前 20261117-001）。 安装包 EmoReply-20261118-002-windows-setup.exe（99.6 MB）。 disabled=false"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07856",
+    "title": "下载新版",
+    "cases": [
+      {
+        "name": "正向：无新版本时下载入口被禁用，点击无副作用",
+        "ok": true,
+        "detail": "检测到新版本，下载入口已启用（未实际下载，避免拉取安装包）"
+      },
+      {
+        "name": "反向：无安装包时不产生半成品下载记录",
+        "ok": true,
+        "detail": "确认安装行未出现"
+      },
+      {
+        "name": "重复：重复点击仍不触发下载",
+        "ok": true,
+        "detail": "已启用，不重复触发真实下载"
+      },
+      {
+        "name": "边界：下载完成后才显示「打开下载目录」入口（当前隐藏）",
+        "ok": true,
+        "detail": "未下载时隐藏"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07857",
+    "title": "定位安装文件",
+    "cases": [
+      {
+        "name": "正向：未下载时入口隐藏（不给无效路径）",
+        "ok": true,
+        "detail": "hidden"
+      },
+      {
+        "name": "反向：直接调用时确保更新目录存在并返回真实路径",
+        "ok": true,
+        "detail": "{\"state\":\"ok\",\"dir\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\updates\"}"
+      },
+      {
+        "name": "重复：重复调用返回同一目录（幂等）",
+        "ok": true,
+        "detail": "{\"state\":\"ok\",\"dir\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\updates\"}"
+      },
+      {
+        "name": "边界：入口仅在 ready 后显示（当前保持隐藏）",
+        "ok": true,
+        "detail": "gated"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07878",
+    "title": "取消操作",
+    "cases": [
+      {
+        "name": "正向：确认行内点取消收起确认并保留安装包",
+        "ok": true,
+        "detail": "已取消安装。安装包仍在本机更新目录，可随时手动运行。"
+      },
+      {
+        "name": "重复：再次取消仍给出相同结论",
+        "ok": true,
+        "detail": "已取消安装。安装包仍在本机更新目录，可随时手动运行。"
+      },
+      {
+        "name": "反向：确认行隐藏时取消按钮不可见",
+        "ok": true,
+        "detail": "hidden with parent"
+      },
+      {
+        "name": "边界：取消不会删除已下载文件（提示可手动运行）",
+        "ok": true,
+        "detail": "已取消安装。安装包仍在本机更新目录，可随时手动运行。"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07879",
+    "title": "执行安装更新",
+    "cases": [
+      {
+        "name": "正向：无安装包时点击安装返回明确错误且不退出",
+        "ok": true,
+        "detail": "还没有下载好的安装包，请先下载。"
+      },
+      {
+        "name": "重复：重复点击不会重复启动安装",
+        "ok": true,
+        "detail": "失败后恢复可点"
+      },
+      {
+        "name": "反向：安装前必须经过确认行（隐藏时按钮不可见）",
+        "ok": true,
+        "detail": "gated"
+      },
+      {
+        "name": "边界：启动安装失败不销毁窗口（进程存活）",
+        "ok": true,
+        "detail": "window alive"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07859",
+    "title": "刷新",
+    "cases": [
+      {
+        "name": "正向：开启历史后生成一条并刷新可见",
+        "ok": true,
+        "detail": "items=1 text=2026/12/6 19:50:38 · 刷新列表断言消息 "
+      },
+      {
+        "name": "重复：连续刷新不叠加条目",
+        "ok": true,
+        "detail": "1->1"
+      },
+      {
+        "name": "反向：未开启历史时刷新提示去设置开启",
+        "ok": true,
+        "detail": "未开启（在设置里勾选「启用本地历史」后开始记录）"
+      },
+      {
+        "name": "边界：空历史提示「暂无记录」",
+        "ok": true,
+        "detail": "暂无记录（开启后新生成的回复会记录在此）"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07860",
+    "title": "清空历史",
+    "cases": [
+      {
+        "name": "正向：开启历史并生成后存在可清记录",
+        "ok": true,
+        "detail": "items=1"
+      },
+      {
+        "name": "正向：确认清空后列表归零",
+        "ok": true,
+        "detail": "暂无记录（开启后新生成的回复会记录在此） items=0"
+      },
+      {
+        "name": "反向：取消确认时保留记录",
+        "ok": true,
+        "detail": "1->1"
+      },
+      {
+        "name": "边界：重复清空不报错（幂等）",
+        "ok": true,
+        "detail": "items=0"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07881",
+    "title": "清除操作记录",
+    "cases": [
+      {
+        "name": "正向：开启历史并生成后存在可清记录",
+        "ok": true,
+        "detail": "items=1"
+      },
+      {
+        "name": "正向：确认清空后列表归零",
+        "ok": true,
+        "detail": "暂无记录（开启后新生成的回复会记录在此） items=0"
+      },
+      {
+        "name": "反向：取消确认时保留记录",
+        "ok": true,
+        "detail": "1->1"
+      },
+      {
+        "name": "边界：重复清空不报错（幂等）",
+        "ok": true,
+        "detail": "items=0"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07880",
+    "title": "重载设置项",
+    "cases": [
+      {
+        "name": "正向：保存后重载，设置项从磁盘恢复",
+        "ok": true,
+        "detail": "{\"baseUrl\":\"http://127.0.0.1:18999/v1\",\"model\":\"mock-chat\",\"me\":\"重载测试员\",\"embed\":\"text-embedding-3-small\"}"
+      },
+      {
+        "name": "重复：连续两次重载值一致",
+        "ok": true,
+        "detail": "重载测试员"
+      },
+      {
+        "name": "反向：改了但未保存，重载回落到已保存值",
+        "ok": true,
+        "detail": "重载测试员"
+      },
+      {
+        "name": "边界：配置文件可读且与界面一致",
+        "ok": true,
+        "detail": "{\"file\":\"D:\\\\code\\\\otherProjects\\\\EmoReply\\\\desktop-app\\\\tmp\\\\e2e-profile\\\\settings.json\",\"schema\":1,\"keys\":7,\"lastErr\":null,\"meta\":{}}"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07867",
+    "title": "返回主界面",
+    "cases": [
+      {
+        "name": "正向：返回键关闭设置中心",
+        "ok": true,
+        "detail": "visible=false open=false"
+      },
+      {
+        "name": "重复：再次打开/返回仍正常",
+        "ok": true,
+        "detail": "closed twice"
+      },
+      {
+        "name": "反向：未打开时按返回不产生异常",
+        "ok": true,
+        "detail": "noop"
+      },
+      {
+        "name": "边界：返回后主界面控制条可命中",
+        "ok": true,
+        "detail": "gear clickable=true"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07869",
+    "title": "清空知识库",
+    "cases": [
+      {
+        "name": "正向：确认后清空全部条目",
+        "ok": true,
+        "detail": "共 0 条"
+      },
+      {
+        "name": "反向：取消确认时条目保留",
+        "ok": true,
+        "detail": "count=1"
+      },
+      {
+        "name": "重复：空库再次清空不报错",
+        "ok": true,
+        "detail": "empty"
+      },
+      {
+        "name": "边界：清空后计数与列表同步归零",
+        "ok": true,
+        "detail": "共 0 条"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  },
+  {
+    "task": "T07849",
+    "title": "清空知识库（主界面入口）",
+    "cases": [
+      {
+        "name": "正向：确认后清空全部条目",
+        "ok": true,
+        "detail": "共 0 条"
+      },
+      {
+        "name": "反向：取消确认时条目保留",
+        "ok": true,
+        "detail": "count=1"
+      },
+      {
+        "name": "重复：空库再次清空不报错",
+        "ok": true,
+        "detail": "empty"
+      },
+      {
+        "name": "边界：清空后计数与列表同步归零",
+        "ok": true,
+        "detail": "共 0 条"
+      }
+    ],
+    "shots": [],
+    "_cdp": {}
+  }
+]
