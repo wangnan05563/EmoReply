@@ -30,7 +30,7 @@
 | 桌面 | tesseract.js ^7 + `chi_sim` best | 42 MB（gz 后 19 MB） | 用户主动截图取文 | 首次初始化 1~2 s，之后 worker 复用 | 无（原图直喂，psm=6） |
 | iOS | 无 | — | — | — | — |
 
-来源：[ocr.js](file:///d:/code/otherProjects/EmoReply/desktop-app/ocr.js#L1-L102)、[EmoReplyReaderService.kt](file:///d:/code/otherProjects/EmoReply/android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt#L661-L767)、[系统架构设计.md](file:///d:/code/otherProjects/EmoReply/docs/系统架构设计.md#L338-L358)。
+来源：[ocr.js](../desktop-app/ocr.js#L1-L102)、[EmoReplyReaderService.kt](../android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt#L661-L767)、[系统架构设计.md](系统架构设计.md#L338-L358)。
 
 ### 1.2 现有后处理链路（真实复杂度所在）
 
@@ -46,7 +46,7 @@ OCR 原始输出并非直接进 prompt，中间有 6 道工序（Android 与 m1-
   → ⑥ 时间行转话题分段标记 + 频次过滤 + 头像字形过滤（T01343/T02224）
 ```
 
-来源：[preprocess.py](file:///d:/code/otherProjects/EmoReply/m1-core/emoreply/preprocess.py#L109-L660)、[bubble_side.py](file:///d:/code/otherProjects/EmoReply/m1-core/emoreply/bubble_side.py)、[EmoReplyReaderService.kt](file:///d:/code/otherProjects/EmoReply/android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt#L713-L763)。
+来源：[preprocess.py](../m1-core/emoreply/preprocess.py#L109-L660)、[bubble_side.py](../m1-core/emoreply/bubble_side.py)、[EmoReplyReaderService.kt](../android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt#L713-L763)。
 
 **这条链路的长度本身就是结论**：6 道启发式规则意味着原始 OCR 的版面结构不可信，团队一直在用工程规则「补」模型缺失的能力。
 
@@ -60,7 +60,7 @@ OCR 原始输出并非直接进 prompt，中间有 6 道工序（Android 与 m1-
 | 机型覆盖 | `abiFilters = arm64-v8a`，minSdk 26 | 低端机内存/算力差异需纳入选型 |
 | 绝不自动发送 | FR-4.2 | 读屏质量影响的是「候选准确度」，不涉及发送安全 |
 
-来源：[系统架构设计.md](file:///d:/code/otherProjects/EmoReply/docs/系统架构设计.md#L25-L42)。
+来源：[系统架构设计.md](系统架构设计.md#L25-L42)。
 
 ---
 
@@ -263,10 +263,10 @@ flowchart LR
 
 | 结论 | 证据 |
 | --- | --- |
-| 侧别是首要风险 | [bubble_side.py](file:///d:/code/otherProjects/EmoReply/m1-core/emoreply/bubble_side.py)、T01143/T02222 记录 |
-| 图内文字必须剔除 | [preprocess.py](file:///d:/code/otherProjects/EmoReply/m1-core/emoreply/preprocess.py#L347-L457) |
-| 折行合并依赖相对比例 | [preprocess.py](file:///d:/code/otherProjects/EmoReply/m1-core/emoreply/preprocess.py#L200-L268) |
-| 噪声规则已有 3 层 | [preprocess.py](file:///d:/code/otherProjects/EmoReply/m1-core/emoreply/preprocess.py#L283-L650) |
-| Android OCR 无图像预处理 | [EmoReplyReaderService.kt](file:///d:/code/otherProjects/EmoReply/android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt#L1065-L1074) |
-| 端侧 LLM 无视觉输入 | [MediaPipeOnDeviceGenerator.kt](file:///d:/code/otherProjects/EmoReply/android-app/app/src/main/java/com/emoreply/poc/generator/MediaPipeOnDeviceGenerator.kt) |
-| 桌面 tesseract 单 psm | [ocr.js](file:///d:/code/otherProjects/EmoReply/desktop-app/ocr.js#L93-L102) |
+| 侧别是首要风险 | [bubble_side.py](../m1-core/emoreply/bubble_side.py)、T01143/T02222 记录 |
+| 图内文字必须剔除 | [preprocess.py](../m1-core/emoreply/preprocess.py#L347-L457) |
+| 折行合并依赖相对比例 | [preprocess.py](../m1-core/emoreply/preprocess.py#L200-L268) |
+| 噪声规则已有 3 层 | [preprocess.py](../m1-core/emoreply/preprocess.py#L283-L650) |
+| Android OCR 无图像预处理 | [EmoReplyReaderService.kt](../android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt#L1065-L1074) |
+| 端侧 LLM 无视觉输入 | `MediaPipeOnDeviceGenerator.kt`（T06072 已随端侧 LLM 移除） |
+| 桌面 tesseract 单 psm | [ocr.js](../desktop-app/ocr.js#L93-L102) |

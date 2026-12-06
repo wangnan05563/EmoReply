@@ -475,7 +475,7 @@ def emit_cards(wbs, modules, prd_text, out_dir):
             card.append("")
             card.append("- 职责：" + mod.get("duty", ""))
             card.append("- 模块关联需求：" + mod.get("fr", ""))
-            card.append("- 详见 `docs/概要设计说明书_高情商聊天回复助手.md` §3（模块）/ §5（接口）/ §10（复用项 C1–C31 映射）")
+            card.append("- 详见 `docs/概要设计说明书.md` §3（模块）/ §5（接口）/ §10（复用项 C1–C31 映射）")
             card.append("")
         card.append("## 执行约定")
         card.append("")
