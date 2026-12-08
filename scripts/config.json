@@ -35,8 +35,8 @@
         "on_fail": "stop"
       },
       {
-        "name": "build Android APK (assembleDebug, offline)",
-        "command": "set \"JAVA_HOME=<JAVA_HOME>\" && \"<GRADLE>\" -p \"<REPO_ROOT>\\android-app\" assembleDebug --offline",
+        "name": "build Android APK (assembleRelease, production-signed, offline)",
+        "command": "set \"JAVA_HOME=<JAVA_HOME>\" && \"<GRADLE>\" -p \"<REPO_ROOT>\\android-app\" assembleRelease --offline",
         "on_fail": "stop"
       }
     ]
@@ -63,8 +63,8 @@
         "display_name": "EmoReply-<VER>-windows-portable.exe"
       },
       {
-        "dir": "release/build/app/outputs/apk/debug",
-        "glob": "app-debug.apk",
+        "dir": "release/build/app/outputs/apk/release",
+        "glob": "app-release.apk",
         "display_name": "EmoReply-<VER>-android.apk"
       }
     ],
