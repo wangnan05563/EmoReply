@@ -354,6 +354,9 @@ REM 已装好环境、只想重装 APK 并跑一轮真机验证
 scripts\安卓推送测试.cmd
 ```
 
+> 对外分发用生产签名包：`gradle -p android-app assembleRelease --offline`，产物 `release\build\app\outputs\apk\release\app-release.apk`。
+> 密钥与口令放在本机 `D:\tools\keys\emoreply-release.properties`，不入库；缺配置时 release 打包会按守护直接失败。详见 `docs/生产签名接入记录_2026-12-08.md`。
+
 > 构建产物、工程私有缓存与工具链收敛在 `release/`：Android 的 `build/` 与 APK、桌面绿色包与
 > NSIS 安装包、electron-builder 的临时输出、pytest 缓存与 iOS SwiftPM 构建目录都在这里；工程内
 > （含 `desktop-app`）不再产生 `dist/` 之类的可重复构建物。删除 `release/` 即等于彻底清理工程侧
