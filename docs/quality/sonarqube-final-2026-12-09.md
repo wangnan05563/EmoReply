@@ -8,6 +8,7 @@
 - 分析时间：`2026-12-09 07:25:25 +0800`
 - CE Task：`836014d6-0775-4ede-bfd5-d5e8178a948f`，状态 `SUCCESS`
 - Analysis ID：`0cf172d4-df4d-4a6b-82af-b7ae1e76e26a`
+- 修复提交：`c8aee25`（已推送 `origin/main`）
 - 代码范围：196 个文件，4 种语言（Python / Kotlin / JavaScript / Web）
 - 说明：因旧 SonarQube H2 数据库在磁盘写满时损坏（`Chunk 42047 not found`），本次复扫使用独立的新数据目录（`F:\sonar-data-20261209`）完成；修复前基线已保存在本目录的 `sonarqube-baseline-2026-12-09.md` 与 `sonarqube-baseline-issues-2026-12-09.json`。
 

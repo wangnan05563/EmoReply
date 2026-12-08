@@ -88,6 +88,9 @@ desktop.ini
 /.build/
 .pytest_cache/
 /.scannerwork/
+# Sonar 本地扫描工作目录/报告缓存（由 scanner 生成，可重建）
+/scanner-report/
+/sonar-work/
 
 # ---------- 可重复构建产物（2026-11-16 统一收口）----------
 # 根级构建中间目录与输出目录；各端产物已统一落 release/，此处为兜底
