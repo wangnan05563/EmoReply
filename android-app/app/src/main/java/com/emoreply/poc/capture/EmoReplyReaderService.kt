@@ -212,47 +212,57 @@ class EmoReplyReaderService : AccessibilityService() {
             // T06099：钉钉节点树优先——content-desc「X说正文」已带发送者，且不受截图
             // 水印（王南 05563 / 恒生公司 王南 17680）污染。只要至少解析出一条，就
             // 直接作为读屏结果，不再走 OCR fallback；本人姓名由其头像贴右缘识别。
-            if (isDingTalkWindow()) {
-                val selfNames = hits.asSequence()
-                    .filter { it.avatarMine }
-                    .mapNotNull { it.avatarName }
-                    .toSet()
-                val spoken = hits.asSequence().mapNotNull { line ->
-                    // 只解析 content-desc，不解析普通 TextView 的 text：
-                    // 「他们说要下雨」这类正文不是「X说正文」节点，不能误拆。
-                    val t = line.descText?.trim() ?: return@mapNotNull null
-                    if (line.top < TOPBAR_MAX_PX) return@mapNotNull null
-                    val m = DINGTALK_SPOKEN_LINE.matchEntire(t) ?: return@mapNotNull null
-                    val sender = m.groupValues[1]
-                    val body = m.groupValues[2].trim()
-                    if (body.isEmpty() || !isMessageText(body)) return@mapNotNull null
-                    NodeLine(line.top, line.bottom, line.left, line.right, body, sender)
-                }.sortedBy { it.top }
-                    .distinctBy { it.top to it.text }
-                    .toList()
-                if (spoken.isNotEmpty()) {
-                    // selfNames 为空时不再直接放弃节点分支：结构化 spoken 行本身不带
-                    // 头像状态/快捷回复按钮等噪声，只是发送者无法按昵称判成本人，
-                    // 此时退回气泡几何判侧；若单聊双方都靠左，仍会全部判「对方」，
-                    // 这与旧 OCR 回退的局限一致，但不牺牲去重和按钮过滤。
-                    val sw = screenWidthPx()
-                    val boundary = sideBoundaryPx(hits.filter { it.text.isNotBlank() }.map { it.left }, sw)
-                    val result = spoken.takeLast(maxCount).map { line ->
-                        val mine = when {
-                            line.avatarName in selfNames -> true
-                            selfNames.isNotEmpty() -> false
-                            else -> mineAt(line.left, boundary, sw)
-                        }
-                        (if (mine) SPEAKER_ME_PREFIX else SPEAKER_OTHER_PREFIX) + line.text
-                    }
-                    lastSideStats = SideStats(judged = result.size)
-                    Log.i(
-                        TAG,
-                        "capture: dingtalk node_spoken=${spoken.size} result=${result.size} selfNames=${selfNames.size}",
-                    )
-                    return result
+            captureDingTalkSpoken(hits, maxCount)?.let { return it }
+            return buildNodeResult(hits, imageRegions, maxCount)
+        }
+
+        private fun captureDingTalkSpoken(hits: List<NodeLine>, maxCount: Int): List<String>? {
+            if (!isDingTalkWindow()) return null
+            val selfNames = hits.asSequence()
+                .filter { it.avatarMine }
+                .mapNotNull { it.avatarName }
+                .toSet()
+            val spoken = hits.asSequence().mapNotNull { line ->
+                // 只解析 content-desc，不解析普通 TextView 的 text：
+                // 「他们说要下雨」这类正文不是「X说正文」节点，不能误拆。
+                val t = line.descText?.trim() ?: return@mapNotNull null
+                if (line.top < TOPBAR_MAX_PX) return@mapNotNull null
+                val m = DINGTALK_SPOKEN_LINE.matchEntire(t) ?: return@mapNotNull null
+                val sender = m.groupValues[1]
+                val body = m.groupValues[2].trim()
+                if (body.isEmpty() || !isMessageText(body)) return@mapNotNull null
+                NodeLine(line.top, line.bottom, line.left, line.right, body, sender)
+            }.sortedBy { it.top }
+                .distinctBy { it.top to it.text }
+                .toList()
+            if (spoken.isEmpty()) return null
+            // selfNames 为空时不再直接放弃节点分支：结构化 spoken 行本身不带
+            // 头像状态/快捷回复按钮等噪声，只是发送者无法按昵称判成本人，
+            // 此时退回气泡几何判侧；若单聊双方都靠左，仍会全部判「对方」，
+            // 这与旧 OCR 回退的局限一致，但不牺牲去重和按钮过滤。
+            val sw = screenWidthPx()
+            val boundary = sideBoundaryPx(hits.filter { it.text.isNotBlank() }.map { it.left }, sw)
+            val result = spoken.takeLast(maxCount).map { line ->
+                val mine = when {
+                    line.avatarName in selfNames -> true
+                    selfNames.isNotEmpty() -> false
+                    else -> mineAt(line.left, boundary, sw)
                 }
+                (if (mine) SPEAKER_ME_PREFIX else SPEAKER_OTHER_PREFIX) + line.text
             }
+            lastSideStats = SideStats(judged = result.size)
+            Log.i(
+                TAG,
+                "capture: dingtalk node_spoken=${spoken.size} result=${result.size} selfNames=${selfNames.size}",
+            )
+            return result
+        }
+
+        private fun buildNodeResult(
+            hits: List<NodeLine>,
+            imageRegions: List<android.graphics.Rect>,
+            maxCount: Int,
+        ): List<String> {
             // 诊断：限量打印被过滤的噪声样本（仅 debug 包；正式包不得把聊天正文写进 logcat）。
             if (isDebugLoggable()) {
                 hits.asSequence()
@@ -600,18 +610,35 @@ class EmoReplyReaderService : AccessibilityService() {
             val bounds = android.graphics.Rect()
             node.getBoundsInScreen(bounds)
             val viewId = node.viewIdResourceName.orEmpty()
+            imageRegionFor(node, viewId, bounds)?.let { regions.add(it) }
+            appendNodeLine(node, bounds, viewId, out)
+            for (i in 0 until node.childCount) {
+                collect(node.getChild(i), out, onVisit, regions)
+            }
+        }
+
+        private fun imageRegionFor(
+            node: AccessibilityNodeInfo,
+            viewId: String,
+            bounds: android.graphics.Rect,
+        ): android.graphics.Rect? {
+            val className = node.className?.toString()
+            if (className !in IMAGE_VIEW_CLASSES) return null
             // 钉钉聊天页的 iv_water_mark 是铺满聊天区的「防截屏水印」ImageView，
             // bounds≈[0,270][1440,2173]。它满足 IMAGE_REGION_MIN_PX，若当图片消息区域，
             // 会把其后所有消息节点都判成「图内文字」→ 节点树 result=0 → 永远掉进
             // 带水印的 OCR fallback。水印只是背景，不能作为图片消息区域。
-            val isWaterMark = viewId.contains("water_mark") || viewId.contains("watermark")
-            // T01334：图片消息节点（大图 ImageView）记录 bounds——其内部的图内文字
-            // 会被当成对方发言混入上下文，后续按区域剔除。
-            if (node.className?.toString() in IMAGE_VIEW_CLASSES && !isWaterMark) {
-                if (bounds.width() >= IMAGE_REGION_MIN_PX && bounds.height() >= IMAGE_REGION_MIN_PX) {
-                    regions.add(bounds)
-                }
-            }
+            if (viewId.contains("water_mark") || viewId.contains("watermark")) return null
+            if (bounds.width() < IMAGE_REGION_MIN_PX || bounds.height() < IMAGE_REGION_MIN_PX) return null
+            return bounds
+        }
+
+        private fun appendNodeLine(
+            node: AccessibilityNodeInfo,
+            bounds: android.graphics.Rect,
+            viewId: String,
+            out: MutableList<NodeLine>,
+        ) {
             val isAvatar = viewId.endsWith(":id/chattting_avatar")
             val avatarName = if (isAvatar) node.contentDescription?.toString()?.trim()?.takeIf { it.isNotBlank() } else null
             val avatarMine = isAvatar && bounds.left >= screenWidthPx() * 0.6f
@@ -637,20 +664,16 @@ class EmoReplyReaderService : AccessibilityService() {
             // 含「说」字，后续只能用 descText 解析，不能全量套 DINGTALK_SPOKEN_LINE。
             val descText = node.contentDescription?.toString()?.trim()
                 ?.takeIf { it.isNotBlank() && node.isClickable && node.isLongClickable }
-            if (t != null) {
-                if (t.trim().length == 1 && bounds.width() < 80 && bounds.height() < 80) {
-                    return // 头像字形占位符
-                }
-                out.add(
-                    NodeLine(
-                        bounds.top, bounds.bottom, bounds.left, bounds.right, t,
-                        avatarName, avatarMine, descText,
-                    ),
-                )
+            if (t == null) return
+            if (t.trim().length == 1 && bounds.width() < 80 && bounds.height() < 80) {
+                return // 头像字形占位符
             }
-            for (i in 0 until node.childCount) {
-                collect(node.getChild(i), out, onVisit, regions)
-            }
+            out.add(
+                NodeLine(
+                    bounds.top, bounds.bottom, bounds.left, bounds.right, t,
+                    avatarName, avatarMine, descText,
+                ),
+            )
         }
 
         private const val MAX_NODES = 200
@@ -889,14 +912,7 @@ class EmoReplyReaderService : AccessibilityService() {
             // T01343：侧别比例判定的屏幕宽度基准（一次计算，序内复用）
             // 诊断：行级明细（真机核对侧别/合并阈值用）；c= 为 T05729 行级置信度
             // （replay_t02305 等回放脚本的 txt 捕获止于引号，追加字段不破坏解析）
-            var lowConf = 0
-            val debugLog = ((instance?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            merged.take(15).forEach {
-                if (it.lowConfidence) lowConf++
-                if (debugLog) {
-                    Log.i(TAG, "ocr: line t=${it.top} b=${it.bottom} l=${it.left} r=${it.right} \"${it.text.take(24)}\" c=${it.confidence}")
-                }
-            }
+            val lowConf = logOcrLineDetails(merged)
             // T01138 反馈：群聊噪声过滤（判侧前执行）——UI 悬浮条「N条新消息」
             // 被右侧坐标误判为「我：」、表情图标误读「(田+0)」、发送者昵称行被当独立消息
             val groupFiltered = filterGroupNoise(merged)
@@ -914,6 +930,30 @@ class EmoReplyReaderService : AccessibilityService() {
                 sw,
                 explicitHints = stripResult.sideHints,
             )
+            val result = buildScreenshotResult(groupFiltered, fusedSides, sw, maxCount)
+            cropped.recycle()
+            Log.i(TAG, "ocr: raw=${raw.size} merged=${merged.size} result=${result.size} lowconf=$lowConf cost=${System.currentTimeMillis() - t0}ms")
+            return result
+        }
+
+        private fun logOcrLineDetails(merged: List<OcrLineInfo>): Int {
+            var lowConf = 0
+            val debugLog = ((instance?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            merged.take(15).forEach {
+                if (it.lowConfidence) lowConf++
+                if (debugLog) {
+                    Log.i(TAG, "ocr: line t=${it.top} b=${it.bottom} l=${it.left} r=${it.right} \"${it.text.take(24)}\" c=${it.confidence}")
+                }
+            }
+            return lowConf
+        }
+
+        private fun buildScreenshotResult(
+            groupFiltered: List<OcrLineInfo>,
+            fusedSides: Map<OcrLineInfo, BubbleSideJudge.SideCall>,
+            sw: Int,
+            maxCount: Int,
+        ): List<String> {
             // T01129：全部保留并加侧别标注（自己行「我：」、对方行「对方：」）；
             // 频次过滤按侧别分组（同一文本对方发 3 次才滤，双方不互算）
             // 侧别读取用 getValue：[judgeSides] 对传入的每一行无条件写入（键为行对象引用，
@@ -922,7 +962,7 @@ class EmoReplyReaderService : AccessibilityService() {
                 .groupingBy { it.text }.eachCount()
             val freqOther = groupFiltered.filter { fusedSides.getValue(it).side != BubbleSideJudge.SIDE_MINE }
                 .groupingBy { it.text }.eachCount()
-            val result = groupFiltered.asSequence()
+            return groupFiltered.asSequence()
                 // T01343：时间行转「话题分段标记」保留（与节点路径同构）
                 // T02224：居中门槛——气泡里的「通话时长10:52」不是分隔行，不该抢走方向标注
                 .filter { l -> isMessageText(l.text) || isTimeMark(l.text.trim(), l.cx, sw) }
@@ -943,9 +983,6 @@ class EmoReplyReaderService : AccessibilityService() {
                 }
                 .toList()
                 .takeLast(maxCount)
-            cropped.recycle()
-            Log.i(TAG, "ocr: raw=${raw.size} merged=${merged.size} result=${result.size} lowconf=$lowConf cost=${System.currentTimeMillis() - t0}ms")
-            return result
         }
 
         /**
@@ -1103,34 +1140,43 @@ class EmoReplyReaderService : AccessibilityService() {
                 .map { it.text }
                 .toSet()
             val cleaned = lines.mapNotNull { line ->
-                val original = line.text.trim()
-                val candidates = labels.filter { label ->
-                    if (label.mine) line.right >= sw * 0.85f else line.left <= sw * 0.15f
-                }.sortedByDescending { it.text.length }
-                if (candidates.any { it.text == original && original in removable }) return@mapNotNull null
-                var text = original
-                var hintedMine: Boolean? = null
-                for (label in candidates) {
-                    val remain = text.length - label.text.length
-                    if (remain >= 2 && text.startsWith(label.text)) {
-                        text = text.removePrefix(label.text).trim()
-                        hintedMine = label.mine
-                    } else if (remain >= 2 && text.endsWith(label.text)) {
-                        text = text.removeSuffix(label.text).trim()
-                        hintedMine = label.mine
-                    }
-                    if (text.isEmpty()) break
-                }
-                if (text.isEmpty()) {
-                    null
-                } else {
-                    val out = OcrLineInfo(text, line.left, line.right, line.top, line.bottom, line.block, line.confidence)
+                val (out, hintedMine) = cleanLabeledLine(line, labels, removable, sw)
+                if (out != null) {
                     hintedMine?.let { sideHints[out] = it }
-                    out
                 }
+                out
             }
             attachHintsByProximity(cleaned, labels, sideHints)
             return DingTalkStripResult(cleaned, sideHints)
+        }
+
+        private fun cleanLabeledLine(
+            line: OcrLineInfo,
+            labels: List<DingTalkSenderLabel>,
+            removable: Set<String>,
+            sw: Int,
+        ): Pair<OcrLineInfo?, Boolean?> {
+            val original = line.text.trim()
+            val candidates = labels.filter { label ->
+                if (label.mine) line.right >= sw * 0.85f else line.left <= sw * 0.15f
+            }.sortedByDescending { it.text.length }
+            if (candidates.any { it.text == original && original in removable }) return null to null
+            var text = original
+            var hintedMine: Boolean? = null
+            for (label in candidates) {
+                val remain = text.length - label.text.length
+                if (remain >= 2 && text.startsWith(label.text)) {
+                    text = text.removePrefix(label.text).trim()
+                    hintedMine = label.mine
+                } else if (remain >= 2 && text.endsWith(label.text)) {
+                    text = text.removeSuffix(label.text).trim()
+                    hintedMine = label.mine
+                }
+                if (text.isEmpty()) break
+            }
+            if (text.isEmpty()) return null to null
+            val out = OcrLineInfo(text, line.left, line.right, line.top, line.bottom, line.block, line.confidence)
+            return out to hintedMine
         }
 
         /**

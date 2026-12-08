@@ -22,6 +22,8 @@ import com.paddle.ocr.EngineConfig
 import com.paddle.ocr.model.OCRError
 import java.nio.FloatBuffer
 
+private const val ENV_NOT_INITIALIZED = "Environment not initialized"
+
 /**
  * OCR 推理后端的最小接口。默认实现是 ONNX Runtime；MNN 是 T06087 的体积/性能实验后端。
  * 预处理、后处理仍由 ppocr-sdk 的 Kotlin 代码完成。
@@ -58,7 +60,7 @@ class ORTSessionManager(
             setIntraOpNumThreads(config.numThreads)
         }
         try {
-            val ortEnv = env ?: throw OCRError.ModelLoadFailed("OCR", Exception("Environment not initialized"))
+            val ortEnv = env ?: throw OCRError.ModelLoadFailed("OCR", Exception(ENV_NOT_INITIALIZED))
             val detBytes = readModelAsset(detAssetPath)
             val recBytes = readModelAsset(recAssetPath)
             try {
@@ -94,7 +96,7 @@ class ORTSessionManager(
         val session = detSession
             ?: throw OCRError.ModelLoadFailed("detection", Exception("Session not initialized"))
         val ortEnv = env
-            ?: throw OCRError.ModelLoadFailed("detection", Exception("Environment not initialized"))
+            ?: throw OCRError.ModelLoadFailed("detection", Exception(ENV_NOT_INITIALIZED))
         return runSession(ortEnv, session, detInputName, input, shape, "detection")
     }
 
@@ -102,7 +104,7 @@ class ORTSessionManager(
         val session = recSession
             ?: throw OCRError.ModelLoadFailed("recognition", Exception("Session not initialized"))
         val ortEnv = env
-            ?: throw OCRError.ModelLoadFailed("recognition", Exception("Environment not initialized"))
+            ?: throw OCRError.ModelLoadFailed("recognition", Exception(ENV_NOT_INITIALIZED))
         return runSession(ortEnv, session, recInputName, input, shape, "recognition")
     }
 
@@ -141,37 +143,49 @@ class ORTSessionManager(
         } catch (t: Throwable) {
             throw OCRError.InferenceFailed(modelName, t)
         }
-        val result = try {
-            try {
-                session.run(mapOf(inputName to tensor))
-            } catch (t: Throwable) {
-                throw OCRError.InferenceFailed(modelName, t)
-            }
-        } finally {
-            tensor.close()
-        }
+        val result = runInference(session, inputName, tensor, modelName)
 
         return try {
-            try {
-                val outputName = session.outputNames.iterator().next()
-                val ortValue = result.get(outputName)
-                    .orElseThrow { Exception("No output tensor found") }
-                val outputTensor = ortValue as? OnnxTensor
-                    ?: throw Exception("Output is not an ONNX tensor")
-                Pair(copyFloatBuffer(outputTensor.floatBuffer), outputTensor.info.shape)
-            } catch (t: Throwable) {
-                throw OCRError.InferenceFailed(modelName, t)
-            }
+            extractOutput(session, result, modelName)
+        } catch (t: Throwable) {
+            throw OCRError.InferenceFailed(modelName, t)
         } finally {
             result.close()
         }
+    }
+
+    private fun runInference(
+        session: OrtSession,
+        inputName: String,
+        tensor: OnnxTensor,
+        modelName: String,
+    ): OrtSession.Result = try {
+        session.run(mapOf(inputName to tensor))
+    } catch (t: Throwable) {
+        throw OCRError.InferenceFailed(modelName, t)
+    } finally {
+        tensor.close()
+    }
+
+    private fun extractOutput(
+        session: OrtSession,
+        result: OrtSession.Result,
+        modelName: String,
+    ): Pair<FloatArray, LongArray> {
+        val outputName = session.outputNames.iterator().next()
+        val ortValue = result.get(outputName).orElseThrow { Exception("No output tensor found for $modelName") }
+        val outputTensor = ortValue as? OnnxTensor
+            ?: throw Exception("Output of $modelName is not an ONNX tensor")
+        return Pair(copyFloatBuffer(outputTensor.floatBuffer), outputTensor.info.shape)
     }
 
     private fun copyFloatBuffer(buffer: FloatBuffer): FloatArray {
         val duplicate = buffer.duplicate()
         duplicate.rewind()
         val output = FloatArray(duplicate.remaining())
-        duplicate.get(output)
+        for (index in output.indices) {
+            output[index] = duplicate[index]
+        }
         return output
     }
 }

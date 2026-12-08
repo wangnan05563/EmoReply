@@ -112,7 +112,7 @@ async function readClipboard(d) {
 async function waitFor(d, expr, timeout = 8000, step = 250) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeout) {
-    try { if (await d.ev(expr)) return true; } catch (e) { /* 页面忙时重试 */ }
+    try { if (await d.ev(expr)) return true; } catch (e) { console.debug('waitFor retry:', e?.message || e); }
     await sleep(step);
   }
   return false;
@@ -403,7 +403,7 @@ async function phaseMain(cdp) {
     let restored = true;
     for (let i = 0; i < 15 && restored; i++) {
       const r = await d.ev(`globalThis.emoReply.undoClipboard()`);
-      restored = !!(r && r.restored);
+      restored = !!(r?.restored);
     }
     await d.ev(`document.querySelector('#btnUndo').onclick()`);
     await sleep(300);
@@ -989,7 +989,7 @@ async function phaseMain(cdp) {
     await d.click('#btnAddOllama');
     await sleep(300);
     const v = await d.val('#cfgModels');
-    return { ok: v.includes('Alpha|') && v.includes('localhost:11434'), detail: v.replace(/\n/g, ' / ') };
+    return { ok: v.includes('Alpha|') && v.includes('localhost:11434'), detail: v.replaceAll('\n', ' / ') };
   });
 
   // ---- T07873 配置本地 Ollama ----
@@ -1169,7 +1169,7 @@ async function phaseMain(cdp) {
   });
   await C('反向：直接调用时确保更新目录存在并返回真实路径', async () => {
     const r = await d.ev(`globalThis.emoReply.openUpdateDir()`);
-    const dir = r && r.dir;
+    const dir = r?.dir;
     const exists = dir ? fs.existsSync(dir) : false;
     return { ok: r.state === 'ok' && exists, detail: JSON.stringify(r) };
   });
@@ -1553,7 +1553,10 @@ async function phaseClose(cdp) {
     try {
       const r = await fetch(`http://127.0.0.1:${lib.PORT}/json`, { signal: AbortSignal.timeout(2000) });
       alive = r.ok;
-    } catch (e) { alive = false; }
+    } catch (e) {
+      console.debug('退出后 CDP 探测失败（预期）:', e?.message || e);
+      alive = false;
+    }
     return { ok: !alive, detail: 'cdpAlive=' + alive };
   }, { shot: 'close-exit' });
   await C('边界：退出前无未保存提示丢失（配置已在磁盘）', async () => {
@@ -1593,9 +1596,9 @@ async function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     fs.writeFileSync(out, JSON.stringify(results, null, 2));
     console.log('\n报告已写入', out);
-    try { cdp.close(); } catch (e) { /* 已断开 */ }
+    try { cdp.close(); } catch (e) { console.debug('CDP 已断开:', e?.message || e); }
     mock.server.close();
-    try { mock.ollamaServer?.close(); } catch (e) { /* 未起 */ }
+    try { mock.ollamaServer?.close(); } catch (e) { console.debug('Ollama mock 未启动:', e?.message || e); }
   }
   const total = results.reduce((n, r) => n + r.cases.length, 0);
   const fails = results.reduce((n, r) => n + r.cases.filter((c) => !c.ok).length, 0);
@@ -1603,4 +1606,4 @@ async function main() {
   process.exit(fails ? 2 : 0);
 }
 
-main().catch((e) => { console.error('BATCH FAILED:', e); process.exit(1); });
+main().catch((e) => { console.error('BATCH FAILED:', e); process.exit(1); }); // NOSONAR: CommonJS entrypoint, top-level await unavailable

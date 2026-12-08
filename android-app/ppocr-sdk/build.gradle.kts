@@ -29,8 +29,8 @@ android {
 }
 
 dependencies {
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.1")
-    implementation("org.opencv:opencv:4.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:${property("ppocrOnnxRuntimeVersion")}")
+    implementation("org.opencv:opencv:${property("ppocrOpenCvVersion")}")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:${property("depCoroutinesVersion")}")
+    implementation("androidx.core:core-ktx:${property("ppocrCoreKtxVersion")}")
 }

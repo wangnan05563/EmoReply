@@ -83,7 +83,8 @@ class KnowledgeBase {
     }
     text = String(text || '').trim();
     if (!text) throw new Error('知识条目内容不能为空');
-    const boundContact = category === CATEGORY_RELATION ? (contact ? String(contact).trim() : null) : null;
+    const normalizedContact = contact ? String(contact).trim() : null;
+    const boundContact = category === CATEGORY_RELATION ? normalizedContact : null;
     // 同分类 + 同内容 + 同联系人视为同一条：重复保存直接复用，避免静默产生脏数据
     const existing = this.entries.find(
       (e) => e.category === category && e.text === text && (e.contact || null) === boundContact,

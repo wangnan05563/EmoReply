@@ -30,26 +30,31 @@ object DBPostProcessor {
     private const val MIN_SIZE_BEFORE_UNCLIP = 3f
     private const val MIN_SIZE_AFTER_UNCLIP = 5f
 
+    data class Options(
+        val thresh: Float,
+        val boxThresh: Float,
+        val unclipRatio: Float,
+        val maxCandidates: Int,
+        val useDilation: Boolean,
+        val scoreMode: String,
+        val boxType: String,
+    )
+
+    data class ImageSize(val height: Int, val width: Int)
+
     fun process(
         pred: FloatArray,
         predShape: LongArray,
-        thresh: Float,
-        boxThresh: Float,
-        unclipRatio: Float,
-        maxCandidates: Int,
-        useDilation: Boolean,
-        scoreMode: String,
-        boxType: String,
-        originalH: Int,
-        originalW: Int,
+        options: Options,
+        imageSize: ImageSize,
     ): List<OCRBox> {
-        require(boxType == "quad") { "Only DBPostProcess box_type=quad is supported" }
+        require(options.boxType == "quad") { "Only DBPostProcess box_type=quad is supported" }
 
         val pH = predShape[2].toInt()
         val pW = predShape[3].toInt()
-        val scaleX = originalW.toDouble() / pW
-        val scaleY = originalH.toDouble() / pH
-        val normalizedScoreMode = scoreMode.lowercase()
+        val scaleX = imageSize.width.toDouble() / pW
+        val scaleY = imageSize.height.toDouble() / pH
+        val normalizedScoreMode = options.scoreMode.lowercase()
 
         val rawProb = Mat(pH, pW, CvType.CV_32FC1)
         val mask = Mat(pH, pW, CvType.CV_8UC1)
@@ -61,26 +66,17 @@ object DBPostProcessor {
             rawProb.put(0, 0, pred)
             val threshMat = Mat()
             try {
-                Imgproc.threshold(rawProb, threshMat, thresh.toDouble(), 255.0, Imgproc.THRESH_BINARY)
+                Imgproc.threshold(rawProb, threshMat, options.thresh.toDouble(), 255.0, Imgproc.THRESH_BINARY)
                 threshMat.convertTo(mask, CvType.CV_8UC1)
             } finally {
                 threshMat.release()
             }
 
-            contourMask = if (useDilation) {
-                val kernel = Mat.ones(2, 2, CvType.CV_8UC1)
-                try {
-                    Mat().also { Imgproc.dilate(mask, it, kernel) }
-                } finally {
-                    kernel.release()
-                }
-            } else {
-                mask
-            }
+            contourMask = createContourMask(mask, options.useDilation)
 
             Imgproc.findContours(contourMask, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
             val boxes = mutableListOf<OCRBox>()
-            val numContours = minOf(contours.size, maxCandidates)
+            val numContours = minOf(contours.size, options.maxCandidates)
             for (index in 0 until numContours) {
                 val contour = contours[index]
                 val contour2f = MatOfPoint2f(*contour.toArray())
@@ -100,9 +96,9 @@ object DBPostProcessor {
                 } else {
                     computeBoxScore(rawProb, orderedPoints)
                 }
-                if (score < boxThresh) continue
+                if (score < options.boxThresh) continue
 
-                val expandedPts = PolygonUnclip.unclip(orderedPoints, unclipRatio)
+                val expandedPts = PolygonUnclip.unclip(orderedPoints, options.unclipRatio)
                 val expandedRect = MatOfPoint2f().let { expanded2f ->
                     try {
                         expanded2f.fromList(expandedPts)
@@ -118,10 +114,10 @@ object DBPostProcessor {
                 expandedRect.points(expandedBox)
                 val ePts = QuadGeometry.orderMinAreaRectPoints(expandedBox)
                 val scaled = listOf(
-                    scalePoint(ePts[0], scaleX, scaleY, originalW, originalH),
-                    scalePoint(ePts[1], scaleX, scaleY, originalW, originalH),
-                    scalePoint(ePts[2], scaleX, scaleY, originalW, originalH),
-                    scalePoint(ePts[3], scaleX, scaleY, originalW, originalH),
+                    scalePoint(ePts[0], scaleX, scaleY, imageSize.width, imageSize.height),
+                    scalePoint(ePts[1], scaleX, scaleY, imageSize.width, imageSize.height),
+                    scalePoint(ePts[2], scaleX, scaleY, imageSize.width, imageSize.height),
+                    scalePoint(ePts[3], scaleX, scaleY, imageSize.width, imageSize.height),
                 )
 
                 val boxW = kotlin.math.hypot(
@@ -145,6 +141,16 @@ object DBPostProcessor {
             contours.forEach { it.release() }
             mask.release()
             rawProb.release()
+        }
+    }
+
+    private fun createContourMask(mask: Mat, useDilation: Boolean): Mat {
+        if (!useDilation) return mask
+        val kernel = Mat.ones(2, 2, CvType.CV_8UC1)
+        return try {
+            Mat().also { Imgproc.dilate(mask, it, kernel) }
+        } finally {
+            kernel.release()
         }
     }
 

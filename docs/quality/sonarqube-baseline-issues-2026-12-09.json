@@ -1,0 +1,567 @@
+{
+  "generatedAt": "2026-12-09",
+  "projectKey": "EmoReply",
+  "total": 56,
+  "issues": [
+    {
+      "key": "3f1e2a3b-f294-4a94-b371-5989bc83e5b8",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6624",
+      "component": "android-app/app/build.gradle.kts",
+      "line": 149,
+      "endLine": 149,
+      "message": "Do not hardcode version numbers.",
+      "status": "OPEN"
+    },
+    {
+      "key": "90a07b63-c113-4fa0-96fc-9220b1628643",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt",
+      "line": 188,
+      "endLine": 188,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 34 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "1ee22b4e-6fe9-48c2-941c-541e9540f11d",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt",
+      "line": 590,
+      "endLine": 590,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 20 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "07228fa1-1233-46ef-9cc5-345afebecb70",
+      "severity": "MAJOR",
+      "rule": "kotlin:S1066",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt",
+      "line": 610,
+      "endLine": 610,
+      "message": "Merge this \"if\" statement with the nested one.",
+      "status": "OPEN"
+    },
+    {
+      "key": "ea5f5c6d-deb8-40d9-9057-b5742238e2b3",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt",
+      "line": 845,
+      "endLine": 845,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 18 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "73abab77-d5c8-4912-9de1-170efee4afc4",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/capture/EmoReplyReaderService.kt",
+      "line": 1092,
+      "endLine": 1092,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 21 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "3c2a2b78-6c9b-4fb0-af4b-a3ca73d82852",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/ime/EmoReplyImeService.kt",
+      "line": 784,
+      "endLine": 784,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 37 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "e13a215c-10ff-40b6-b759-fcc43d5796aa",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/ime/EmoReplyImeService.kt",
+      "line": 1143,
+      "endLine": 1143,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 31 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "fcf78deb-7bdc-4d6a-a4d7-cef82e6cf7d6",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/ime/EmoReplyImeService.kt",
+      "line": 1565,
+      "endLine": 1565,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 28 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "547df6cf-b6a3-4131-a63f-e3ff16a119d2",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/ime/EmoReplyImeService.kt",
+      "line": 1994,
+      "endLine": 1994,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "2bd22f44-ae67-4e84-b42c-8f8c804d8edd",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/app/src/main/java/com/emoreply/poc/ime/EmoReplyImeService.kt",
+      "line": 2047,
+      "endLine": 2047,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "7df7f8ea-2b71-498a-88e8-c77c74e62a1e",
+      "severity": "MAJOR",
+      "rule": "javascript:S3358",
+      "component": "desktop-app/kb.js",
+      "line": 86,
+      "endLine": 86,
+      "message": "Extract this nested ternary operation into an independent statement.",
+      "status": "OPEN"
+    },
+    {
+      "key": "e54626ba-131b-446a-986a-ac927945fc38",
+      "severity": "MAJOR",
+      "rule": "javascript:S6582",
+      "component": "desktop-app/renderer.js",
+      "line": 424,
+      "endLine": 424,
+      "message": "Prefer using an optional chain expression instead, as it's more concise and easier to read.",
+      "status": "OPEN"
+    },
+    {
+      "key": "e2e18eb6-96f9-4d00-a668-b541beba48a5",
+      "severity": "MAJOR",
+      "rule": "javascript:S3358",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 107,
+      "endLine": 109,
+      "message": "Extract this nested ternary operation into an independent statement.",
+      "status": "OPEN"
+    },
+    {
+      "key": "9478b45d-dcfa-43dd-9692-d8241fdfdf5b",
+      "severity": "MAJOR",
+      "rule": "javascript:S3358",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 113,
+      "endLine": 115,
+      "message": "Extract this nested ternary operation into an independent statement.",
+      "status": "OPEN"
+    },
+    {
+      "key": "60ffc6ee-700a-4ec9-b6e6-9b1fbaef7a6d",
+      "severity": "MAJOR",
+      "rule": "javascript:S3358",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 120,
+      "endLine": 122,
+      "message": "Extract this nested ternary operation into an independent statement.",
+      "status": "OPEN"
+    },
+    {
+      "key": "9cd109d1-1621-4f33-9831-dce8d34e8ef8",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 115,
+      "endLine": 115,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "8e01da72-bc1f-43f8-8042-6b143568f4f4",
+      "severity": "MAJOR",
+      "rule": "javascript:S6582",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 406,
+      "endLine": 406,
+      "message": "Prefer using an optional chain expression instead, as it's more concise and easier to read.",
+      "status": "OPEN"
+    },
+    {
+      "key": "bd6daf51-1aa3-49e8-bb73-54be1d13f010",
+      "severity": "MINOR",
+      "rule": "javascript:S7781",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 992,
+      "endLine": 992,
+      "message": "Prefer `String#replaceAll()` over `String#replace()`.",
+      "status": "OPEN"
+    },
+    {
+      "key": "c07f79ee-e304-4754-b915-b88478e85718",
+      "severity": "MAJOR",
+      "rule": "javascript:S6582",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 1172,
+      "endLine": 1172,
+      "message": "Prefer using an optional chain expression instead, as it's more concise and easier to read.",
+      "status": "OPEN"
+    },
+    {
+      "key": "bdf14ff9-2612-4d63-a110-3a3d951fef20",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 1556,
+      "endLine": 1556,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "eeafb7fa-e7fd-484a-993e-754028bdb208",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 1596,
+      "endLine": 1596,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "007150c2-00cf-4f61-a7ba-db4249c05c82",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 1598,
+      "endLine": 1598,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "b32a4f83-7729-41ac-ac1b-b7e2523c7102",
+      "severity": "MAJOR",
+      "rule": "javascript:S7785",
+      "component": "desktop-app/scripts/ui-fp-batch.js",
+      "line": 1606,
+      "endLine": 1606,
+      "message": "Prefer top-level await over using a promise chain.",
+      "status": "OPEN"
+    },
+    {
+      "key": "04a633fb-941c-4926-b75f-0d3946b0639c",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-lib.js",
+      "line": 51,
+      "endLine": 51,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "788f126e-9f31-4344-9527-88c1b3ef0822",
+      "severity": "CRITICAL",
+      "rule": "javascript:S2004",
+      "component": "desktop-app/scripts/ui-fp-lib.js",
+      "line": 74,
+      "endLine": 74,
+      "message": "Refactor this code to not nest functions more than 4 levels deep.",
+      "status": "OPEN"
+    },
+    {
+      "key": "b540de57-d965-4858-8a66-4c148751cd95",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-lib.js",
+      "line": 182,
+      "endLine": 184,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "5c8fb338-f24b-4f16-9403-a15f83af1bf0",
+      "severity": "MINOR",
+      "rule": "javascript:S2486",
+      "component": "desktop-app/scripts/ui-fp-lib.js",
+      "line": 207,
+      "endLine": 207,
+      "message": "Handle this exception or don't catch it at all.",
+      "status": "OPEN"
+    },
+    {
+      "key": "421752ab-6cd8-49a9-914b-54f80eaaaeb5",
+      "severity": "MINOR",
+      "rule": "javascript:S7735",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 17,
+      "endLine": 17,
+      "message": "Unexpected negated condition.",
+      "status": "OPEN"
+    },
+    {
+      "key": "23fb14c7-f9f5-4b9b-8244-e77f7f17dfc5",
+      "severity": "MINOR",
+      "rule": "javascript:S7780",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 68,
+      "endLine": 68,
+      "message": "`String.raw` should be used to avoid escaping `\\`.",
+      "status": "OPEN"
+    },
+    {
+      "key": "6673f5aa-696e-44a0-8aa6-052f6eb5750b",
+      "severity": "MINOR",
+      "rule": "javascript:S7781",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 68,
+      "endLine": 68,
+      "message": "Prefer `String#replaceAll()` over `String#replace()`.",
+      "status": "OPEN"
+    },
+    {
+      "key": "fb150205-1c19-459f-9ac8-256218440722",
+      "severity": "MINOR",
+      "rule": "javascript:S7781",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 68,
+      "endLine": 68,
+      "message": "Prefer `String#replaceAll()` over `String#replace()`.",
+      "status": "OPEN"
+    },
+    {
+      "key": "978dc1e7-d4d8-4259-a5c9-1775f5f29aec",
+      "severity": "MAJOR",
+      "rule": "javascript:S4624",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 102,
+      "endLine": 102,
+      "message": "Refactor this code to not use nested template literals.",
+      "status": "OPEN"
+    },
+    {
+      "key": "728e9f89-d481-4cec-ba15-e49680162e28",
+      "severity": "MAJOR",
+      "rule": "javascript:S4624",
+      "component": "desktop-app/scripts/ui-fp-merge.js",
+      "line": 110,
+      "endLine": 110,
+      "message": "Refactor this code to not use nested template literals.",
+      "status": "OPEN"
+    },
+    {
+      "key": "199ef7ac-ef0a-4342-95e6-fc7d14ddab38",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6619",
+      "component": "android-app/ppocr-sdk/src/debug/java/com/paddle/ocr/engine/MnnSessionManager.kt",
+      "line": 79,
+      "endLine": 79,
+      "message": "Remove this useless elvis operation ?:, it always succeeds.",
+      "status": "OPEN"
+    },
+    {
+      "key": "94f9b9de-8588-4e66-9567-5b87c0d83db8",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6519",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/OCREngine.kt",
+      "line": 57,
+      "endLine": 57,
+      "message": "Replace \"equals\" with binary operator \"==\".",
+      "status": "OPEN"
+    },
+    {
+      "key": "13094740-d527-478c-8090-aa5a57cd05dd",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6624",
+      "component": "android-app/ppocr-sdk/build.gradle.kts",
+      "line": 32,
+      "endLine": 32,
+      "message": "Do not hardcode version numbers.",
+      "status": "OPEN"
+    },
+    {
+      "key": "125c131f-4e74-4d56-8fe5-141eea4d9c32",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6624",
+      "component": "android-app/ppocr-sdk/build.gradle.kts",
+      "line": 33,
+      "endLine": 33,
+      "message": "Do not hardcode version numbers.",
+      "status": "OPEN"
+    },
+    {
+      "key": "63fd0f45-f7c4-46c3-a70f-f19d039e9366",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6624",
+      "component": "android-app/ppocr-sdk/build.gradle.kts",
+      "line": 34,
+      "endLine": 34,
+      "message": "Do not hardcode version numbers.",
+      "status": "OPEN"
+    },
+    {
+      "key": "cc04c36f-cbb3-44b1-87e7-2717d0364671",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6624",
+      "component": "android-app/ppocr-sdk/build.gradle.kts",
+      "line": 35,
+      "endLine": 35,
+      "message": "Do not hardcode version numbers.",
+      "status": "OPEN"
+    },
+    {
+      "key": "21e1aaaa-9433-4aeb-90e9-8d186d3444f0",
+      "severity": "MINOR",
+      "rule": "kotlin:S1128",
+      "component": "android-app/ppocr-sdk/src/androidTest/java/com/paddle/ocr/benchmark/OCRBenchmarkTest.kt",
+      "line": 19,
+      "endLine": 19,
+      "message": "Remove this unused import.",
+      "status": "OPEN"
+    },
+    {
+      "key": "b47fdc19-b533-4404-a443-a01507b9161a",
+      "severity": "MAJOR",
+      "rule": "kotlin:S107",
+      "component": "android-app/ppocr-sdk/src/androidTest/java/com/paddle/ocr/benchmark/OCRBenchmarkTest.kt",
+      "line": 207,
+      "endLine": 207,
+      "message": "This function has 13 parameters, which is greater than the 7 authorized.",
+      "status": "OPEN"
+    },
+    {
+      "key": "24d3602f-fcba-417d-ac59-25d7967feaa2",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6532",
+      "component": "android-app/ppocr-sdk/src/androidTest/java/com/paddle/ocr/benchmark/OCRBenchmarkTest.kt",
+      "line": 308,
+      "endLine": 308,
+      "message": "Replace this if expression with check(resId != 0) { \"Missing ${BenchmarkFixtures.defaultReferenceImageName} \" +\n                        \"(package=${context.packageName})\" }.",
+      "status": "OPEN"
+    },
+    {
+      "key": "2d155eaa-b397-4718-ac8b-b38022911e8c",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/OCREngine.kt",
+      "line": 119,
+      "endLine": 119,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 22 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "2844d66a-d623-4c28-b0fb-34bb577512f0",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S1192",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+      "line": 61,
+      "endLine": 61,
+      "message": "Define a constant instead of duplicating this literal \"Environment not initialized\" 3 times.",
+      "status": "OPEN"
+    },
+    {
+      "key": "6015e7c3-dd5c-48a3-a918-3864e3a9fa11",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6615",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+      "line": 144,
+      "endLine": 152,
+      "message": "Remove this useless initializer.",
+      "status": "OPEN"
+    },
+    {
+      "key": "319a62be-82fa-436d-9f25-1d3ae6df1538",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6615",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+      "line": 156,
+      "endLine": 156,
+      "message": "Remove this useless initializer.",
+      "status": "OPEN"
+    },
+    {
+      "key": "32c0da87-ce43-42cc-b890-3a3d0d70e875",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6615",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+      "line": 157,
+      "endLine": 158,
+      "message": "Remove this useless initializer.",
+      "status": "OPEN"
+    },
+    {
+      "key": "cb2df691-162c-424b-9bab-18e243e76196",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6615",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+      "line": 159,
+      "endLine": 160,
+      "message": "Remove this useless initializer.",
+      "status": "OPEN"
+    },
+    {
+      "key": "4c35bda3-5d2b-4dd0-901b-a3500e0441ff",
+      "severity": "MAJOR",
+      "rule": "kotlin:S6518",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+      "line": 174,
+      "endLine": 174,
+      "message": "Replace function call with indexed accessor.",
+      "status": "OPEN"
+    },
+    {
+      "key": "6464b9c4-7856-4b95-b55b-86d5aab40504",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/CTCDecoder.kt",
+      "line": 20,
+      "endLine": 20,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 23 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "5e9bc118-a0df-4bef-9b92-738fc3872c3d",
+      "severity": "MAJOR",
+      "rule": "kotlin:S107",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/DBPostProcessor.kt",
+      "line": 33,
+      "endLine": 33,
+      "message": "This function has 11 parameters, which is greater than the 7 authorized.",
+      "status": "OPEN"
+    },
+    {
+      "key": "e4aea74f-33fc-4cad-9f3b-27921e4bc286",
+      "severity": "CRITICAL",
+      "rule": "kotlin:S3776",
+      "component": "android-app/ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/DBPostProcessor.kt",
+      "line": 33,
+      "endLine": 33,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+      "status": "OPEN"
+    },
+    {
+      "key": "3bae47ed-aaa5-4f4e-a6e4-a38cdb7d5564",
+      "severity": "MAJOR",
+      "rule": "javascript:S4624",
+      "component": "docs/ui/������-OneUI7���������.html",
+      "line": 161,
+      "endLine": 161,
+      "message": "Refactor this code to not use nested template literals.",
+      "status": "OPEN"
+    },
+    {
+      "key": "463603eb-fe33-4206-80e0-fe3ed4b2eb97",
+      "severity": "MAJOR",
+      "rule": "javascript:S4624",
+      "component": "docs/ui/������-OneUI7���������.html",
+      "line": 161,
+      "endLine": 161,
+      "message": "Refactor this code to not use nested template literals.",
+      "status": "OPEN"
+    },
+    {
+      "key": "0f1f61ea-9293-4999-a736-779981e05e04",
+      "severity": "MAJOR",
+      "rule": "javascript:S7761",
+      "component": "docs/ui/������-OneUI7���������.html",
+      "line": 299,
+      "endLine": 299,
+      "message": "Prefer `.dataset` over `setAttribute(���)`.",
+      "status": "OPEN"
+    }
+  ]
+}

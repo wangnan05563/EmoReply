@@ -421,7 +421,7 @@ $('btnKbSave').onclick = async () => {
       $('kbContact').value.trim() || null,
     );
     $('kbText').value = '';
-    $('kbStatus').textContent = res && res.duplicate ? '该条目已存在，未重复保存' : '已保存';
+    $('kbStatus').textContent = res?.duplicate ? '该条目已存在，未重复保存' : '已保存';
     $('kbStatus').classList.add('ok');
     refreshKb();
   } catch (e) {

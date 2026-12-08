@@ -9,16 +9,18 @@ const path = require('node:path');
 const DIR = path.join(__dirname, '..', 'docs', 'evidence', 'T07837-T07890');
 const PHASES = ['wizard', 'main', 'minimize', 'close'];
 
-const byTask = new Map();for (const phase of PHASES) {
+const byTask = new Map();
+for (const phase of PHASES) {
   const file = path.join(DIR, `report-${phase}.json`);
   if (!fs.existsSync(file)) throw new Error('缺少阶段报告：' + file);
   const rows = JSON.parse(fs.readFileSync(file, 'utf8'));
   for (const row of rows) {
-    if (!byTask.has(row.task)) byTask.set(row.task, { ...row, phase, cases: [...(row.cases || [])], shots: [...(row.shots || [])] });
-    else {
-      const cur = byTask.get(row.task);
-      cur.cases.push(...(row.cases || []));
-      cur.shots.push(...(row.shots || []));
+    const existing = byTask.get(row.task);
+    if (existing) {
+      existing.cases.push(...(row.cases || []));
+      existing.shots.push(...(row.shots || []));
+    } else {
+      byTask.set(row.task, { ...row, phase, cases: [...(row.cases || [])], shots: [...(row.shots || [])] });
     }
   }
 }
@@ -65,7 +67,7 @@ const totals = {
 
 fs.writeFileSync(path.join(DIR, 'ui-fp-report.json'), JSON.stringify({ generatedAt: new Date().toISOString(), totals, tasks }, null, 2));
 
-const esc = (s) => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const esc = (s) => String(s || '').replaceAll('|', String.raw`\|`).replaceAll('\n', ' ');
 let md = `# T07837~T07890 桌面端 UI 功能点实测汇总\n\n`;
 md += `- 生成时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n`;
 md += `- 功能点：${totals.tasks}；用例：${totals.cases}；通过：${totals.passed}；失败：${totals.failed}\n`;
@@ -99,27 +101,48 @@ const FIX_NOTES = {
 };
 
 function resultMd(t) {
-  const caseLines = t.cases.map((c) => `- ${c.ok ? 'PASS' : 'FAIL'} ${c.name}${c.detail ? `：${c.detail}` : ''}`).join('\n');
-  const failed = t.failed;
+  const caseLines = t.cases.map((c) => {
+    const detail = c.detail ? `：${c.detail}` : '';
+    return `- ${c.ok ? 'PASS' : 'FAIL'} ${c.name}${detail}`;
+  }).join('\n');
+  const failedCount = t.failed;
   const fixed = FIX_NOTES[t.task];
-  const head = `## 根因\n${fixed
-    ? fixed.cause
-    : failed.length
-      ? `本单 ${t.cases.length} 条用例中 ${failed.length} 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。`
-      : '本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。'}\n\n`;
-  const scope = `## 影响范围\n桌面端功能点「${t.title}」（${t.task}）${t.aliasOf ? `；与 ${t.aliasOf} 指向同一设置项/控件，复用其同一轮实测证据` : ''}。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n`;
-  const fix = `## 修复（绝对路径与改动点）\n${fixed
-    ? fixed.fix
-    : failed.length
-      ? '本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。'
-      : '无产品代码改动；新增可复跑的 UI 测试资产：'}\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n`;
+  let headBody;
+  if (fixed) {
+    headBody = fixed.cause;
+  } else if (failedCount > 0) {
+    headBody = `本单 ${t.cases.length} 条用例中 ${failedCount} 条失败，属产品行为与用例预期不一致；失败集中在「重复提交/重复保存是否应去重」，需产品确认预期后再决定修复口径。`;
+  } else {
+    headBody = '本单为 UI 功能点验收任务，无代码缺陷需修复；已在隔离 Electron 实例按正向/重复/反向/边界四类用例完成实测。';
+  }
+  const head = `## 根因\n${headBody}\n\n`;
+  const aliasNote = t.aliasOf
+    ? `；与 ${t.aliasOf} 指向同一设置项/控件，复用其同一轮实测证据`
+    : '';
+  const scope = `## 影响范围\n桌面端功能点「${t.title}」（${t.task}）${aliasNote}。测试运行于独立 profile（tmp/e2e-profile）与本地 mock 依赖，不改用户配置。\n\n`;
+  let fixBody;
+  if (fixed) {
+    fixBody = fixed.fix;
+  } else if (failedCount > 0) {
+    fixBody = '本次未改产品代码；已完成失败复现与证据固定，待确认预期后再修复。';
+  } else {
+    fixBody = '无产品代码改动；新增可复跑的 UI 测试资产：';
+  }
+  const fix = `## 修复（绝对路径与改动点）\n${fixBody}\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-lib.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-batch.js\n- D:\\code\\otherProjects\\EmoReply\\desktop-app\\scripts\\ui-fp-merge.js\n\n`;
   const verify = `## 验证（实测证据）\n${caseLines}\n\n- 汇总报告：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-report.json\n- 汇总表：D:\\code\\otherProjects\\EmoReply\\desktop-app\\docs\\evidence\\T07837-T07890\\ui-fp-summary.md\n- 功能点截图：${t.shots.length ? t.shots.join('、') : '（本功能点无可截图的可见变化，已用 DOM 断言留证）'}\n\n`;
-  const write = `## 本次回写\n已通过 MTask 回传本结论${failed.length ? '；因存在失败用例，任务保持待办、不标完成。' : '，并按 UI 实测通过标注完成。'}\n`;
-  const next = fixed
-    ? `\n## 下一步建议\n无（重复写入已修复并复验通过）。`
-    : failed.length
-      ? `\n## 下一步建议\n请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。`
-      : `\n## 下一步建议\n无（仅观察不建单）。`;
+  const writeSuffix = failedCount > 0
+    ? '；因存在失败用例，任务保持待办、不标完成。'
+    : '，并按 UI 实测通过标注完成。';
+  const write = `## 本次回写\n已通过 MTask 回传本结论${writeSuffix}\n`;
+  let nextBody;
+  if (fixed) {
+    nextBody = '无（重复写入已修复并复验通过）。';
+  } else if (failedCount > 0) {
+    nextBody = '请产品确认重复保存是否应去重：若应去重，涉及知识库、关系话术、语气样本三处写入链路，需分别加同内容判重（仅观察，修复单待确认后建）。';
+  } else {
+    nextBody = '无（仅观察不建单）。';
+  }
+  const next = `\n## 下一步建议\n${nextBody}`;
   return head + scope + fix + verify + write + next;
 }
 

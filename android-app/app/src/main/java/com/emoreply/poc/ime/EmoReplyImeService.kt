@@ -790,133 +790,10 @@ class EmoReplyImeService : InputMethodService() {
         regenerateRow?.visibility =
             if (candidates.isNotEmpty() && lastManualRequest != null) View.VISIBLE else View.GONE
         candidates.forEach { candidate ->
-            val hasRationale = !candidate.rationale.isNullOrBlank()
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                isClickable = true
-                isFocusable = true
-                isLongClickable = true
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(16).toFloat()
-                    setColor(ux.cardBg)
-                    setStroke(dp(1), ux.border)
-                }
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                contentDescription = listOfNotNull(candidate.text, candidate.rationale)
-                    .joinToString("。")
-                setOnClickListener {
-                    adopted = true
-                    // FR-4.3：点选即「采纳」（脱敏：只记计数与风格）
-                    // T01257 FR-7.6：顺带记录分应用来源与「生成→采纳」耗时（零留存，不存正文）
-                    val genMs = if (lastShownAtMs > 0) System.currentTimeMillis() - lastShownAtMs else null
-                    FeedbackStore.record(
-                        this@EmoReplyImeService, "采纳", candidate.style,
-                        source = lastShownSource, genMs = genMs,
-                        // T01350：场景维度入三维统计（通知链路 shownDim=null 仅记全局）
-                        relation = shownDim?.first, tone = shownDim?.second,
-                    )
-                    hapticFeedback() // T01258 FR-7.7：候选采纳 Haptic
-                    commit(candidate.text)
-                }
-                // 长按候选：T01262 FR-8.8 起由「另存为模板」扩展为「收藏/存模板/取消收藏」
-                setOnLongClickListener {
-                    hapticFeedback() // T01258：长按 Haptic
-                    showCandidateActions(candidate)
-                    true
-                }
+            val card = createCandidateCard(candidate)
+            if (!candidate.rationale.isNullOrBlank()) {
+                addCandidateMeta(card, candidate)
             }
-
-            val body = TextView(this).apply {
-                text = candidate.text
-                textSize = 16f
-                setTextColor(ux.textPrimary)
-                setLineSpacing(0f, 1.25f)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            card.addView(
-                body,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-
-            if (hasRationale) {
-                val tagText = tagRationale(candidate.rationale.orEmpty())
-                val metaRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                }
-                val tag = TextView(this).apply {
-                    text = tagText
-                    textSize = 11f
-                    setTextColor(ux.accentText)
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp(10).toFloat()
-                        setColor(ux.surfaceVariant)
-                    }
-                    setPadding(dp(8), dp(3), dp(8), dp(3))
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                metaRow.addView(
-                    tag,
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
-
-                val rationale = TextView(this).apply {
-                    text = candidate.rationale
-                    textSize = 12f
-                    setTextColor(ux.textSecondary)
-                    maxLines = 2
-                    ellipsize = TextUtils.TruncateAt.END
-                    setLineSpacing(0f, 1.2f)
-                    setPadding(dp(8), 0, 0, 0)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                metaRow.addView(
-                    rationale,
-                    LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1f,
-                    ),
-                )
-                card.addView(
-                    metaRow,
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ).apply { topMargin = dp(8) },
-                )
-
-                if (candidate.rationale.orEmpty().length > 36) {
-                    val toggle = TextView(this).apply {
-                        text = "展开理由"
-                        textSize = 11f
-                        setTextColor(ux.accentText)
-                        setPadding(0, dp(4), 0, 0)
-                        contentDescription = "展开这条候选的理由"
-                        setOnClickListener {
-                            val expanding = rationale.maxLines != Int.MAX_VALUE
-                            rationale.maxLines = if (expanding) Int.MAX_VALUE else 2
-                            rationale.ellipsize = if (expanding) null else TextUtils.TruncateAt.END
-                            text = if (expanding) "收起理由" else "展开理由"
-                            contentDescription = if (expanding) "收起这条候选的理由" else "展开这条候选的理由"
-                        }
-                    }
-                    card.addView(
-                        toggle,
-                        LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ).apply { gravity = android.view.Gravity.END },
-                    )
-                }
-            }
-
             col.addView(
                 card,
                 LinearLayout.LayoutParams(
@@ -925,6 +802,135 @@ class EmoReplyImeService : InputMethodService() {
                 ).apply { bottomMargin = dp(8) },
             )
         }
+    }
+
+    private fun createCandidateCard(candidate: Candidate): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            isFocusable = true
+            isLongClickable = true
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(ux.cardBg)
+                setStroke(dp(1), ux.border)
+            }
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            contentDescription = listOfNotNull(candidate.text, candidate.rationale).joinToString("。")
+            setOnClickListener {
+                adopted = true
+                // FR-4.3：点选即「采纳」（脱敏：只记计数与风格）
+                // T01257 FR-7.6：顺带记录分应用来源与「生成→采纳」耗时（零留存，不存正文）
+                val genMs = if (lastShownAtMs > 0) System.currentTimeMillis() - lastShownAtMs else null
+                FeedbackStore.record(
+                    this@EmoReplyImeService, "采纳", candidate.style,
+                    source = lastShownSource, genMs = genMs,
+                    // T01350：场景维度入三维统计（通知链路 shownDim=null 仅记全局）
+                    relation = shownDim?.first, tone = shownDim?.second,
+                )
+                hapticFeedback() // T01258 FR-7.7：候选采纳 Haptic
+                commit(candidate.text)
+            }
+            // 长按候选：T01262 FR-8.8 起由「另存为模板」扩展为「收藏/存模板/取消收藏」
+            setOnLongClickListener {
+                hapticFeedback() // T01258：长按 Haptic
+                showCandidateActions(candidate)
+                true
+            }
+        }
+        val body = TextView(this).apply {
+            text = candidate.text
+            textSize = 16f
+            setTextColor(ux.textPrimary)
+            setLineSpacing(0f, 1.25f)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        card.addView(
+            body,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        return card
+    }
+
+    private fun addCandidateMeta(card: LinearLayout, candidate: Candidate) {
+        val tagText = tagRationale(candidate.rationale.orEmpty())
+        val metaRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val tag = TextView(this).apply {
+            text = tagText
+            textSize = 11f
+            setTextColor(ux.accentText)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(ux.surfaceVariant)
+            }
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        metaRow.addView(
+            tag,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        val rationale = TextView(this).apply {
+            text = candidate.rationale
+            textSize = 12f
+            setTextColor(ux.textSecondary)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setLineSpacing(0f, 1.2f)
+            setPadding(dp(8), 0, 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        metaRow.addView(
+            rationale,
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f,
+            ),
+        )
+        card.addView(
+            metaRow,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(8) },
+        )
+        if (candidate.rationale.orEmpty().length > 36) {
+            addRationaleToggle(card, rationale)
+        }
+    }
+
+    private fun addRationaleToggle(card: LinearLayout, rationale: TextView) {
+        val toggle = TextView(this).apply {
+            text = "展开理由"
+            textSize = 11f
+            setTextColor(ux.accentText)
+            setPadding(0, dp(4), 0, 0)
+            contentDescription = "展开这条候选的理由"
+            setOnClickListener {
+                val expanding = rationale.maxLines != Int.MAX_VALUE
+                rationale.maxLines = if (expanding) Int.MAX_VALUE else 2
+                rationale.ellipsize = if (expanding) null else TextUtils.TruncateAt.END
+                text = if (expanding) "收起理由" else "展开理由"
+                contentDescription = if (expanding) "收起这条候选的理由" else "展开这条候选的理由"
+            }
+        }
+        card.addView(
+            toggle,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { gravity = android.view.Gravity.END },
+        )
     }
 
     // ---- 手动生成（反馈①） ----
@@ -1154,59 +1160,97 @@ class EmoReplyImeService : InputMethodService() {
             ).show()
             runCatching { requestHideSelf(0) }
         }
+        startCaptureThread(sessionId, taskId, progressReceiver, needRestore)
+    }
+
+    private data class ScreenCapture(val messages: List<String>, val via: String)
+
+    private fun startCaptureThread(
+        sessionId: Int,
+        taskId: Int,
+        progressReceiver: BroadcastReceiver?,
+        needRestore: Boolean,
+    ) {
         Thread {
             try {
                 if (needRestore) Thread.sleep(IME_HIDE_SETTLE_MS) // 等收起动画完成
-                var messages = EmoReplyReaderService.captureVisibleMessages()
-                var via = "节点树"
-                // 钉钉节点树只能拿到日期/占位符等少量 UI 文本（真机实测 rawHits=31，
-                // 过滤后仅剩时间分隔行），没有任何「对方：」行；此时不能拿残缺结果去生成，
-                // 直接回退截图 OCR，否则会判成「未读到对方消息」。
-                if (messages.none { it.startsWith("对方：") }) {
-                    if (messages.isNotEmpty()) {
-                        Log.i(TAG_IME, "readFromScreen: node tree has no other-side line, fallback to OCR")
-                    }
-                    // T01343：读屏范围可配置（UxSettings.readScreens，默认 1 屏）——
-                    // 当前屏 + 上滑 N-1 屏；T01291 默认值由 2 屏简化为 1 屏保持不变
-                    messages = EmoReplyReaderService.captureMultiScreen(
-                        extraScreens = UxSettings.readScreens(this@EmoReplyImeService) - 1,
+                val capture = captureConversationWithFallback()
+                mainHandler.post {
+                    finishCaptureSuccess(
+                        sessionId, taskId, progressReceiver, needRestore,
+                        capture.messages, capture.via,
                     )
-                    via = "截图OCR"
-                }
-                val result = messages
-                val source = via
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    progressReceiver?.let { runCatching { unregisterReceiver(it) } }
-                    if (sessionId != inputSessionId || taskId != asyncTaskId) {
-                        Log.i(TAG_IME, "readFromScreen: stale result dropped")
-                        return@post
-                    }
-                    readingScreen = false
-                    if (needRestore) restoreImeAfterRead()
-                    applyReadResult(result, source, sessionId, taskId)
                 }
             } catch (e: Exception) {
                 // T06062：采集异常同样必须回主线程落定 readingScreen 并注销 receiver，
                 // 否则读屏按钮会永久停在「正在读取」，后续点击全部无效。
                 Log.e(TAG_IME, "read screen failed: ${e.javaClass.simpleName}")
                 if (isDebuggable()) Log.e(TAG_IME, "read screen detail: ${e.message}", e)
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    progressReceiver?.let { runCatching { unregisterReceiver(it) } }
-                    if (sessionId != inputSessionId || taskId != asyncTaskId) {
-                        Log.i(TAG_IME, "readFromScreen: stale failure dropped")
-                        return@post
-                    }
-                    readingScreen = false
-                    if (needRestore) restoreImeAfterRead()
-                    summaryView?.text = "读屏失败：${e.javaClass.simpleName}"
-                    Toast.makeText(
-                        this@EmoReplyImeService,
-                        "读屏失败，请确认聊天窗在前台且读屏服务已开启",
-                        Toast.LENGTH_LONG,
-                    ).show()
+                mainHandler.post {
+                    finishCaptureFailure(sessionId, taskId, progressReceiver, needRestore, e)
                 }
             }
         }.start()
+    }
+
+    private fun captureConversationWithFallback(): ScreenCapture {
+        var messages = EmoReplyReaderService.captureVisibleMessages()
+        var via = "节点树"
+        // 钉钉节点树只能拿到日期/占位符等少量 UI 文本（真机实测 rawHits=31，
+        // 过滤后仅剩时间分隔行），没有任何「对方：」行；此时不能拿残缺结果去生成，
+        // 直接回退截图 OCR，否则会判成「未读到对方消息」。
+        if (messages.none { it.startsWith("对方：") }) {
+            if (messages.isNotEmpty()) {
+                Log.i(TAG_IME, "readFromScreen: node tree has no other-side line, fallback to OCR")
+            }
+            // T01343：读屏范围可配置（UxSettings.readScreens，默认 1 屏）——
+            // 当前屏 + 上滑 N-1 屏；T01291 默认值由 2 屏简化为 1 屏保持不变
+            messages = EmoReplyReaderService.captureMultiScreen(
+                extraScreens = UxSettings.readScreens(this@EmoReplyImeService) - 1,
+            )
+            via = "截图OCR"
+        }
+        return ScreenCapture(messages, via)
+    }
+
+    private fun finishCaptureSuccess(
+        sessionId: Int,
+        taskId: Int,
+        progressReceiver: BroadcastReceiver?,
+        needRestore: Boolean,
+        result: List<String>,
+        source: String,
+    ) {
+        progressReceiver?.let { runCatching { unregisterReceiver(it) } }
+        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+            Log.i(TAG_IME, "readFromScreen: stale result dropped")
+            return
+        }
+        readingScreen = false
+        if (needRestore) restoreImeAfterRead()
+        applyReadResult(result, source, sessionId, taskId)
+    }
+
+    private fun finishCaptureFailure(
+        sessionId: Int,
+        taskId: Int,
+        progressReceiver: BroadcastReceiver?,
+        needRestore: Boolean,
+        e: Exception,
+    ) {
+        progressReceiver?.let { runCatching { unregisterReceiver(it) } }
+        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+            Log.i(TAG_IME, "readFromScreen: stale failure dropped")
+            return
+        }
+        readingScreen = false
+        if (needRestore) restoreImeAfterRead()
+        summaryView?.text = "读屏失败：${e.javaClass.simpleName}"
+        Toast.makeText(
+            this@EmoReplyImeService,
+            "读屏失败，请确认聊天窗在前台且读屏服务已开启",
+            Toast.LENGTH_LONG,
+        ).show()
     }
 
     /**
@@ -1597,7 +1641,18 @@ class EmoReplyImeService : InputMethodService() {
         summaryView?.text = "正在生成候选…"
         val sessionId = inputSessionId
         val taskId = ++asyncTaskId
-        val historySnapshot = manualHistory.toList()
+        startManualGeneration(current, turns, manualHistory.toList(), sessionId, taskId, isReadScreen, text)
+    }
+
+    private fun startManualGeneration(
+        current: Pair<String, String>,
+        turns: List<Pair<String, String>>,
+        historySnapshot: List<EmoNotification>,
+        sessionId: Int,
+        taskId: Int,
+        isReadScreen: Boolean,
+        text: String,
+    ) {
         Thread {
             // T06062：线程内任何未捕获异常都会让 generating 永久保持 true（后续点击只提示
             // 「正在生成」）；这里做最后一道兜底，保证终态一定落定、用户能看到明确失败提示。
@@ -1612,47 +1667,59 @@ class EmoReplyImeService : InputMethodService() {
                 }
             }
             mainHandler.post {
-                if (sessionId != inputSessionId || taskId != asyncTaskId) {
-                    Log.i(TAG_IME, "manual pipeline: stale result dropped")
-                    return@post
-                }
-                generating = false
-                iconGeneratePanel?.alpha = 1f
-                val resolved = result
-                if (resolved != null) {
-                    applyManualPipelineResult(resolved)
-                    // T06072：读屏生成的完整候选作为预取缓存；同输入连接再次点读屏时可直接复用。
-                    if (isReadScreen) {
-                        prefetchedText = text
-                        prefetchedOutcome = resolved.outcome
-                        prefetchedContextCount = lastManualContextCount
-                        prefetchedSessionId = inputSessionId
-                        prefetchedEditorIdentity = activeEditorIdentity
-                        prefetchedEpoch = inputEpoch
-                        Log.i(
-                            TAG_IME,
-                            "prefetch: ready after OCR candidates=${resolved.outcome.candidates.size}",
-                        )
-                        // T06072 真机 24 条质量复核：仅 debug 包输出 base64 候选正文，避免正式包日志落正文。
-                        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-                            val candidateB64 = android.util.Base64.encodeToString(
-                                resolved.outcome.candidates.joinToString("\n") { it.text }.toByteArray(),
-                                android.util.Base64.NO_WRAP,
-                            )
-                            Log.i(TAG_IME, "prefetch: candidate_b64=$candidateB64")
-                        }
-                    }
-                    showManualOutcome(resolved.outcome)
-                } else {
-                    summaryView?.text = "生成失败：云端与本地模板均未返回候选"
-                    Toast.makeText(
-                        this,
-                        "生成失败，请稍后重试（详情见 logcat）",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
+                finishManualGeneration(result, sessionId, taskId, isReadScreen, text)
             }
         }.start()
+    }
+
+    private fun finishManualGeneration(
+        result: ManualPipelineResult?,
+        sessionId: Int,
+        taskId: Int,
+        isReadScreen: Boolean,
+        text: String,
+    ) {
+        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+            Log.i(TAG_IME, "manual pipeline: stale result dropped")
+            return
+        }
+        generating = false
+        iconGeneratePanel?.alpha = 1f
+        val resolved = result
+        if (resolved == null) {
+            summaryView?.text = "生成失败：云端与本地模板均未返回候选"
+            Toast.makeText(
+                this,
+                "生成失败，请稍后重试（详情见 logcat）",
+                Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+        applyManualPipelineResult(resolved)
+        // T06072：读屏生成的完整候选作为预取缓存；同输入连接再次点读屏时可直接复用。
+        if (isReadScreen) cacheManualPrefetch(text, resolved)
+        showManualOutcome(resolved.outcome)
+    }
+
+    private fun cacheManualPrefetch(text: String, resolved: ManualPipelineResult) {
+        prefetchedText = text
+        prefetchedOutcome = resolved.outcome
+        prefetchedContextCount = lastManualContextCount
+        prefetchedSessionId = inputSessionId
+        prefetchedEditorIdentity = activeEditorIdentity
+        prefetchedEpoch = inputEpoch
+        Log.i(
+            TAG_IME,
+            "prefetch: ready after OCR candidates=${resolved.outcome.candidates.size}",
+        )
+        // T06072 真机 24 条质量复核：仅 debug 包输出 base64 候选正文，避免正式包日志落正文。
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            val candidateB64 = android.util.Base64.encodeToString(
+                resolved.outcome.candidates.joinToString("\n") { it.text }.toByteArray(),
+                android.util.Base64.NO_WRAP,
+            )
+            Log.i(TAG_IME, "prefetch: candidate_b64=$candidateB64")
+        }
     }
 
     /**
@@ -2008,7 +2075,17 @@ class EmoReplyImeService : InputMethodService() {
         summaryView?.text = "正在换一批（避开 ${exclude.size} 条旧候选）…"
         val sessionId = inputSessionId
         val taskId = ++asyncTaskId
-        val historySnapshot = manualHistory.toList()
+        startRegeneration(current, turns, exclude, manualHistory.toList(), sessionId, taskId)
+    }
+
+    private fun startRegeneration(
+        current: Pair<String, String>,
+        turns: List<Pair<String, String>>,
+        exclude: List<String>,
+        historySnapshot: List<EmoNotification>,
+        sessionId: Int,
+        taskId: Int,
+    ) {
         Thread {
             var result: ManualPipelineResult? = null
             try {
@@ -2018,25 +2095,29 @@ class EmoReplyImeService : InputMethodService() {
                 if (isDebuggable()) Log.e(TAG_IME, "regenerate detail: ${e.message}", e)
             }
             mainHandler.post {
-                if (sessionId != inputSessionId || taskId != asyncTaskId) {
-                    Log.i(TAG_IME, "regenerate: stale result dropped")
-                    return@post
-                }
-                generating = false
-                iconGeneratePanel?.alpha = 1f
-                val resolved = result
-                if (resolved == null) {
-                    summaryView?.text = "换一批失败：生成异常"
-                    Toast.makeText(this, "换一批失败，请稍后重试", Toast.LENGTH_LONG).show()
-                    return@post
-                }
-                applyManualPipelineResult(resolved)
-                showManualOutcome(resolved.outcome)
-                if (resolved.outcome.candidates.isEmpty()) {
-                    Toast.makeText(this, "新候选与旧候选过于相似，请再换一次", Toast.LENGTH_SHORT).show()
-                }
+                finishRegeneration(result, sessionId, taskId)
             }
         }.start()
+    }
+
+    private fun finishRegeneration(result: ManualPipelineResult?, sessionId: Int, taskId: Int) {
+        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+            Log.i(TAG_IME, "regenerate: stale result dropped")
+            return
+        }
+        generating = false
+        iconGeneratePanel?.alpha = 1f
+        val resolved = result
+        if (resolved == null) {
+            summaryView?.text = "换一批失败：生成异常"
+            Toast.makeText(this, "换一批失败，请稍后重试", Toast.LENGTH_LONG).show()
+            return
+        }
+        applyManualPipelineResult(resolved)
+        showManualOutcome(resolved.outcome)
+        if (resolved.outcome.candidates.isEmpty()) {
+            Toast.makeText(this, "新候选与旧候选过于相似，请再换一次", Toast.LENGTH_SHORT).show()
+        }
     }
 
     /**
@@ -2059,36 +2140,46 @@ class EmoReplyImeService : InputMethodService() {
                 summaryView?.text = "正在生成「$scenario」开场话术…"
                 val sessionId = inputSessionId
                 val taskId = ++asyncTaskId
-                Thread {
-                    val outcome = try {
-                        (cloudPipeline("亲切", OPENING_CANDIDATES) ?: stubPipeline("亲切"))
-                            .handleOpening(scenario)
-                    } catch (e: CloudLlmGenerator.CloudLlmException) {
-                        stubPipeline("亲切").handleOpening(scenario).copy(notice = e.userMessage)
-                    } catch (e: Exception) {
-                        // 不能只捕获 CloudLlmException：URI/JSON/配置等异常会让 generating 永远为 true。
-                        Log.w(TAG_IME, "opening failed: ${e.javaClass.simpleName}")
-                        if (isDebuggable()) Log.w(TAG_IME, "opening detail: ${e.message}", e)
-                        stubPipeline("亲切").handleOpening(scenario)
-                            .copy(notice = "生成异常，已降级为本地模板")
-                    }
-                    mainHandler.post {
-                        if (sessionId != inputSessionId || taskId != asyncTaskId) {
-                            Log.i(TAG_IME, "opening: stale result dropped")
-                            return@post
-                        }
-                        generating = false
-                        iconGeneratePanel?.alpha = 1f
-                        lastManualCandidates = outcome.candidates
-                        lastManualNotice = outcome.notice
-                        lastManualContextCount = 0
-                        lastManualRequest = null
-                        showManualOutcome(outcome)
-                    }
-                }.start()
+                startOpeningGeneration(scenario, sessionId, taskId)
             }
             .setNegativeButton("取消", null)
             .show()
+    }
+
+    private fun startOpeningGeneration(scenario: String, sessionId: Int, taskId: Int) {
+        Thread {
+            val outcome = runOpeningPipeline(scenario)
+            mainHandler.post {
+                finishOpeningGeneration(outcome, sessionId, taskId)
+            }
+        }.start()
+    }
+
+    private fun runOpeningPipeline(scenario: String): PipelineOutcome = try {
+        (cloudPipeline("亲切", OPENING_CANDIDATES) ?: stubPipeline("亲切"))
+            .handleOpening(scenario)
+    } catch (e: CloudLlmGenerator.CloudLlmException) {
+        stubPipeline("亲切").handleOpening(scenario).copy(notice = e.userMessage)
+    } catch (e: Exception) {
+        // 不能只捕获 CloudLlmException：URI/JSON/配置等异常会让 generating 永远为 true。
+        Log.w(TAG_IME, "opening failed: ${e.javaClass.simpleName}")
+        if (isDebuggable()) Log.w(TAG_IME, "opening detail: ${e.message}", e)
+        stubPipeline("亲切").handleOpening(scenario)
+            .copy(notice = "生成异常，已降级为本地模板")
+    }
+
+    private fun finishOpeningGeneration(outcome: PipelineOutcome, sessionId: Int, taskId: Int) {
+        if (sessionId != inputSessionId || taskId != asyncTaskId) {
+            Log.i(TAG_IME, "opening: stale result dropped")
+            return
+        }
+        generating = false
+        iconGeneratePanel?.alpha = 1f
+        lastManualCandidates = outcome.candidates
+        lastManualNotice = outcome.notice
+        lastManualContextCount = 0
+        lastManualRequest = null
+        showManualOutcome(outcome)
     }
 
     /**

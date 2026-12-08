@@ -146,7 +146,7 @@ dependencies {
     // T01124：微信截图读屏 POC——端侧 OCR 已切换为内置 PP-OCRv6-tiny（T06065）。
     // ML Kit 依赖已移除，避免两套 OCR 资产同时进包。
     implementation(project(":ppocr-sdk"))
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:${property("depCoroutinesVersion")}")
     // T06072：端侧离线 LLM（MediaPipe tasks-genai）已移除，仅保留云端生成；离线 OCR 仍由 ppocr-sdk 提供。
     // T03722：首启走马灯介绍页轮播容器
     implementation("androidx.viewpager2:viewpager2:${property("depViewpager2Version")}")

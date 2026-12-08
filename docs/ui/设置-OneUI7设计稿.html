@@ -158,10 +158,13 @@ const GROUPS = [
 
 function row({icon,title,sub,trail='',href='',onclick='',cls=''}) {
   const tag = href || onclick ? 'button' : 'div';
-  return `<${tag} class="row ${cls}" ${href?`data-nav="${href}"`:''} ${onclick?`onclick="${onclick}"`:''}>
+  const navAttr = href ? `data-nav="${href}"` : '';
+  const clickAttr = onclick ? `onclick="${onclick}"` : '';
+  const chevron = href ? '<span class="chev">' + chev + '</span>' : '';
+  return `<${tag} class="row ${cls}" ${navAttr} ${clickAttr}>
     <div class="icon">${svg(icon)}</div>
     <div class="txt"><div class="title">${title}</div><div class="sub">${sub}</div></div>
-    <div class="trail">${trail}${href?'<span class="chev">'+chev+'</span>':''}</div>
+    <div class="trail">${trail}${chevron}</div>
   </${tag}>`;
 }
 function groupCard(rows){return `<div class="card">${rows.join('')}</div>`}
@@ -296,7 +299,7 @@ function goBack(){ if(state.page==='persona'||state.page==='connection'||state.p
 document.getElementById('backBtn').addEventListener('click',goBack);
 document.getElementById('themeBtn').addEventListener('click',()=>{
   state.theme = state.theme==='light'?'dark':'light';
-  document.getElementById('phone').setAttribute('data-theme',state.theme);
+  document.getElementById('phone').dataset.theme = state.theme;
 });
 function toggle(id){
   const el=document.getElementById(id); if(!el||el.disabled) return;

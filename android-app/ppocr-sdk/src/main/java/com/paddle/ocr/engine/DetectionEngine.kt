@@ -72,15 +72,16 @@ class DetectionEngine(
         val boxes = DBPostProcessor.process(
             pred = outputData,
             predShape = outputShape,
-            thresh = config.detThresh,
-            boxThresh = config.detBoxThresh,
-            unclipRatio = config.detUnclipRatio,
-            maxCandidates = config.detMaxCandidates,
-            useDilation = config.detUseDilation,
-            scoreMode = config.detScoreMode,
-            boxType = config.detBoxType,
-            originalH = preResult.originalH,
-            originalW = preResult.originalW,
+            options = DBPostProcessor.Options(
+                thresh = config.detThresh,
+                boxThresh = config.detBoxThresh,
+                unclipRatio = config.detUnclipRatio,
+                maxCandidates = config.detMaxCandidates,
+                useDilation = config.detUseDilation,
+                scoreMode = config.detScoreMode,
+                boxType = config.detBoxType,
+            ),
+            imageSize = DBPostProcessor.ImageSize(height = preResult.originalH, width = preResult.originalW),
         )
         val postprocessMs = System.currentTimeMillis() - postStart
 

@@ -48,7 +48,7 @@ function startMock() {
       req.on('data', (c) => (raw += c));
       req.on('end', () => {
         let body = {};
-        try { body = JSON.parse(raw); } catch (e) { /* 非法 JSON 由失败分支覆盖 */ }
+        try { body = JSON.parse(raw); } catch (e) { console.debug('mock body 非 JSON:', e?.message || e); }
         state.requests.push({ at: Date.now(), body });
         if (state.mode === 'fail') {
           res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -56,32 +56,10 @@ function startMock() {
         }
         if (state.mode === 'slow') {
           // 慢响应：用于验证忙碌态（按钮禁用）
-          setTimeout(() => sendReply(), 1200);
+          setTimeout(() => writeMockReply(res, body), 1200);
           return;
         }
-        sendReply();
-        function sendReply() {
-          const sys = String(body?.messages?.[0]?.content || '');
-          const user = String(body?.messages?.[1]?.content || '');
-          let text;
-          if (sys.includes('判断对方这条消息是否需要用户回复')) text = 'NEED_REPLY';
-          else if (sys.includes('文字润色助手')) text = '今天方便一起吃饭吗？我请客。';
-          else if (user.includes('道歉')) text = '这次是我考虑不周，给你添麻烦了，我会马上改。';
-          else text = '好呀，那我们晚点再约～';
-          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
-          const parts = [text.slice(0, 4), text.slice(4, 10), text.slice(10)].filter(Boolean);
-          let i = 0;
-          const tick = () => {
-            if (i < parts.length) {
-              res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: parts[i++] } }] })}\n\n`);
-              setTimeout(tick, 30);
-            } else {
-              res.write('data: [DONE]\n\n');
-              res.end();
-            }
-          };
-          tick();
-        }
+        writeMockReply(res, body);
       });
       return;
     }
@@ -117,6 +95,30 @@ function startMock() {
       ollama.listen(11434, () => resolve({ server, state, port: MOCK_PORT, ollamaServer: ollama }));
     });
   });
+}
+
+// 将 mock 回复按 SSE 分片写回；独立于请求回调，避免多层嵌套。
+function writeMockReply(res, body) {
+  const sys = String(body?.messages?.[0]?.content || '');
+  const user = String(body?.messages?.[1]?.content || '');
+  let text;
+  if (sys.includes('判断对方这条消息是否需要用户回复')) text = 'NEED_REPLY';
+  else if (sys.includes('文字润色助手')) text = '今天方便一起吃饭吗？我请客。';
+  else if (user.includes('道歉')) text = '这次是我考虑不周，给你添麻烦了，我会马上改。';
+  else text = '好呀，那我们晚点再约～';
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+  const parts = [text.slice(0, 4), text.slice(4, 10), text.slice(10)].filter(Boolean);
+  let i = 0;
+  const tick = () => {
+    if (i < parts.length) {
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: parts[i++] } }] })}\n\n`);
+      setTimeout(tick, 30);
+    } else {
+      res.write('data: [DONE]\n\n');
+      res.end();
+    }
+  };
+  tick();
 }
 
 // ---------- CDP ----------
@@ -180,6 +182,7 @@ async function shot(cdp, name) {
     ]);
     if (hidden) return null;
   } catch (e) {
+    console.debug('截图跳过（页面已退出/导航中）:', e?.message || e);
     return null; // 页面已退出/导航中：不产出假证据
   }
   const cap = cdp.send('Page.captureScreenshot', { format: 'png' });
@@ -204,7 +207,7 @@ async function reload(cdp) {
     try {
       const ready = await ev(`document.readyState === 'complete' && !!globalThis.emoReply`);
       if (ready) return;
-    } catch (e) { /* 导航中，重试 */ }
+    } catch (e) { console.debug('reload retry:', e?.message || e); }
     await sleep(300);
   }
 }

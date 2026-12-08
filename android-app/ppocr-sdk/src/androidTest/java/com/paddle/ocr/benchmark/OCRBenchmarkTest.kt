@@ -16,7 +16,6 @@ package com.paddle.ocr.benchmark
 
 import android.os.Build
 import android.os.Debug
-import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.paddle.ocr.EngineConfig
@@ -198,27 +197,41 @@ class OCRBenchmarkTest {
         }
 
         saveAndPrint("latency_benchmark.json", payload)
-        printSpeedSummary(warmup, iterations, totals, dets, detPre, detInf, detPost, recs, recPre, recInf, recPost, overheads, firstLineCount)
+        printSpeedSummary(
+            BenchmarkRunInfo(warmup, iterations, firstLineCount),
+            totals,
+            BenchmarkStage(dets, detPre, detInf, detPost),
+            BenchmarkStage(recs, recPre, recInf, recPost),
+            overheads,
+        )
 
         assertTrue("Should complete all iterations", totals.size == iterations)
         assertTrue("Should detect text", firstLineCount > 0)
     }
 
+    private data class BenchmarkRunInfo(
+        val warmup: Int,
+        val iterations: Int,
+        val lineCount: Int,
+    )
+
+    private data class BenchmarkStage(
+        val total: List<Long>,
+        val pre: List<Long>,
+        val inference: List<Long>,
+        val post: List<Long>,
+    )
+
     private fun printSpeedSummary(
-        warmup: Int,
-        iterations: Int,
+        runInfo: BenchmarkRunInfo,
         totals: List<Long>,
-        dets: List<Long>,
-        detPre: List<Long>,
-        detInf: List<Long>,
-        detPost: List<Long>,
-        recs: List<Long>,
-        recPre: List<Long>,
-        recInf: List<Long>,
-        recPost: List<Long>,
+        detection: BenchmarkStage,
+        recognition: BenchmarkStage,
         overheads: List<Long>,
-        lineCount: Int,
     ) {
+        val (warmup, iterations, lineCount) = runInfo
+        val (dets, detPre, detInf, detPost) = detection
+        val (recs, recPre, recInf, recPost) = recognition
         val bar = "+-----------------------------+----------+----------+----------+----------+"
         val header = "| Stage                       |  Mean ms |    Stdev |       P90 |    Min ms |"
         fun row(label: String, samples: List<Long>): String {
@@ -305,11 +318,9 @@ class OCRBenchmarkTest {
         val context = InstrumentationRegistry.getInstrumentation().context
         val stem = BenchmarkFixtures.defaultReferenceImageName.substringBeforeLast(".")
         val resId = context.resources.getIdentifier(stem, "raw", context.packageName)
-        if (resId == 0) {
-            throw IllegalStateException(
-                "Missing ${BenchmarkFixtures.defaultReferenceImageName} " +
-                        "(package=${context.packageName})"
-            )
+        check(resId != 0) {
+            "Missing ${BenchmarkFixtures.defaultReferenceImageName} " +
+                "(package=${context.packageName})"
         }
         return context.resources.openRawResource(resId).use { it.readBytes() }
     }

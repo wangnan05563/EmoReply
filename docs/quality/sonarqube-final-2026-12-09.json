@@ -1,0 +1,64 @@
+{
+  "projectKey": "EmoReply",
+  "scannedAt": "2026-12-09T07:25:25+0800",
+  "server": {
+    "version": "26.1.0.118079",
+    "systemId": "147B411E-AaJXy3EvX7ghQcwUTEVP",
+    "url": "http://localhost:9000"
+  },
+  "analysis": {
+    "ceTaskId": "836014d6-0775-4ede-bfd5-d5e8178a948f",
+    "analysisId": "0cf172d4-df4d-4a6b-82af-b7ae1e76e26a",
+    "status": "SUCCESS",
+    "filesIndexed": 196,
+    "languages": ["py", "kotlin", "js", "web"]
+  },
+  "issues": {
+    "total": 0,
+    "bySeverity": {"BLOCKER": 0, "CRITICAL": 0, "MAJOR": 0, "MINOR": 0, "INFO": 0},
+    "byType": {"BUG": 0, "VULNERABILITY": 0, "CODE_SMELL": 0},
+    "items": []
+  },
+  "measures": {
+    "ncloc": "25507",
+    "complexity": "6197",
+    "cognitive_complexity": "4114",
+    "coverage": "0.0",
+    "duplicated_lines_density": "1.0",
+    "violations": "0",
+    "security_hotspots": "0",
+    "security_hotspots_reviewed": "100.0"
+  },
+  "qualityGate": {
+    "status": "OK",
+    "conditions": [
+      {"metricKey": "new_coverage", "status": "OK", "comparator": "LT", "errorThreshold": "80"},
+      {"metricKey": "new_duplicated_lines_density", "status": "OK", "comparator": "GT", "errorThreshold": "3"},
+      {"metricKey": "new_security_hotspots_reviewed", "status": "OK", "comparator": "LT", "errorThreshold": "100"},
+      {"metricKey": "new_violations", "status": "OK", "comparator": "GT", "errorThreshold": "0"}
+    ],
+    "ignoredConditions": false,
+    "caycStatus": "compliant"
+  },
+  "securityHotspots": {
+    "totalBeforeReview": 13,
+    "reviewed": 13,
+    "reviewedPercent": 100.0,
+    "resolution": "SAFE",
+    "items": [
+      {"rule": "python:S5852", "file": "m1-core/scripts/collect_baseline_device.py", "line": 40},
+      {"rule": "python:S5852", "file": "m1-core/scripts/collect_baseline_device.py", "line": 42},
+      {"rule": "python:S5852", "file": "scripts/api_push.py", "line": 55},
+      {"rule": "python:S2245", "file": "m1-core/scripts/gen_baseline_corpus.py", "line": 209},
+      {"rule": "python:S2245", "file": "m1-core/scripts/gen_baseline_corpus.py", "line": 210},
+      {"rule": "python:S2245", "file": "m1-core/scripts/gen_baseline_corpus.py", "line": 211},
+      {"rule": "python:S5332", "file": "m1-core/tests/test_t05730_correction_poc.py", "line": 90},
+      {"rule": "python:S5332", "file": "m1-core/tests/test_t05730_correction_poc.py", "line": 95},
+      {"rule": "python:S5332", "file": "m1-core/tests/test_t05730_correction_poc.py", "line": 101},
+      {"rule": "python:S5332", "file": "m1-core/tests/test_t05730_correction_poc.py", "line": 107},
+      {"rule": "javascript:S4036", "file": "desktop-app/scripts/close-ask-e2e.js", "line": 225},
+      {"rule": "javascript:S4036", "file": "desktop-app/scripts/close-ask-e2e.js", "line": 360},
+      {"rule": "javascript:S4036", "file": "desktop-app/scripts/ui-fp-batch.js", "line": 63}
+    ]
+  }
+}

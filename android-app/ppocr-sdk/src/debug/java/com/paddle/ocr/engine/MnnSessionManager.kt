@@ -76,7 +76,7 @@ class MnnSessionManager(
             MnnNative.run(handle, input, intShape)
         } catch (t: Throwable) {
             throw OCRError.InferenceFailed(modelName, t)
-        } ?: throw OCRError.InferenceFailed(modelName, Exception("MNN returned null output"))
+        }
         return output.data to output.shape
     }
 
