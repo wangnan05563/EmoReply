@@ -52,6 +52,8 @@ scripts/config.local.json
 *.keystore
 *.p12
 *.pem
+# 签名口令 properties（如 emoreply-release.properties 被拷入工程时的兜底忽略）
+*-release.properties
 
 # ---------- 敏感信息 ----------
 # 含明文 API key 的品牌工具配置（2026-10-13 核实）

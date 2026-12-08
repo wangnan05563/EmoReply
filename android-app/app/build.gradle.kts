@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,6 +8,51 @@ plugins {
 // 构建产物统一落在工程外的 release 目录；必须在 android {} 之前设置，
 // 否则 getDefaultProguardFile() 仍按默认 app/build 解析，R8 找不到默认规则文件。
 layout.buildDirectory.set(rootProject.projectDir.parentFile.resolve("release/build/app"))
+
+// 生产签名配置：密钥库与口令不入库，只从本机外部 properties 读取。
+// 解析顺序：-Pemoreply.keystoreProperties → 环境变量 EMOREPLY_KEYSTORE_PROPERTIES
+//          → local.properties 的 emoreply.keystoreProperties → 本机约定路径 D:/tools/keys/emoreply-release.properties。
+// properties 格式与 D:\tools\keys 下既有密钥一致：storeFile / storePassword / keyAlias / keyPassword。
+fun loadReleaseSigning(): Properties? {
+    val candidates = mutableListOf<java.io.File>()
+    (project.findProperty("emoreply.keystoreProperties") as String?)?.let { candidates += project.file(it) }
+    System.getenv("EMOREPLY_KEYSTORE_PROPERTIES")?.let { candidates += project.file(it) }
+    val localProps = project.file("local.properties")
+    if (localProps.isFile) {
+        val lp = Properties().apply { localProps.inputStream().use { load(it) } }
+        lp.getProperty("emoreply.keystoreProperties")?.let { candidates += project.file(it) }
+    }
+    candidates += project.file("D:/tools/keys/emoreply-release.properties")
+    for (f in candidates.distinct()) {
+        if (!f.isFile) continue
+        val p = Properties().apply { f.inputStream().use { load(it) } }
+        val store = p.getProperty("storeFile")?.let { project.file(it) }
+        if (store == null || !store.isFile) continue
+        if (p.getProperty("storePassword").isNullOrEmpty() || p.getProperty("keyAlias").isNullOrEmpty()) continue
+        return p
+    }
+    return null
+}
+
+val releaseSigningProps = loadReleaseSigning()
+// 生产签名缺失时默认中止 release 打包（避免误把 debug 签名的包当正式包分发）；
+// 仅本机冒烟可显式加 -PemoreplyAllowDebugSigning=true 回退 debug 签名。
+val allowDebugSigning = (project.findProperty("emoreplyAllowDebugSigning") as String?)?.toBoolean() == true
+if (releaseSigningProps == null) {
+    gradle.taskGraph.whenReady {
+        if (!allowDebugSigning && allTasks.any { it.path == ":app:packageRelease" }) {
+            throw GradleException(
+                "[signing] 缺少生产签名配置：release 打包已中止。" +
+                    "请准备 D:/tools/keys/emoreply-release.properties（或用 -Pemoreply.keystoreProperties / " +
+                    "EMOREPLY_KEYSTORE_PROPERTIES 指定）；仅本机自测可加 -PemoreplyAllowDebugSigning=true 回退 debug 签名。",
+            )
+        }
+    }
+    logger.warn(
+        "[signing] 未找到生产签名配置（D:/tools/keys/emoreply-release.properties 等候选路径均不可用），" +
+            "release 将回退 debug 签名，产物仅可用于本机自测、不可对外分发。",
+    )
+}
 
 android {
     namespace = "com.emoreply.poc"
@@ -32,11 +79,28 @@ android {
         }
     }
 
+    // 生产签名：命中外部 properties 时创建 release 签名配置，否则 release 回退 debug 签名。
+    signingConfigs {
+        if (releaseSigningProps != null) {
+            create("release") {
+                storeFile = project.file(releaseSigningProps.getProperty("storeFile"))
+                storePassword = releaseSigningProps.getProperty("storePassword")
+                keyAlias = releaseSigningProps.getProperty("keyAlias")
+                keyPassword = releaseSigningProps.getProperty("keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
             // S7204：发布包必须开启 R8 压缩/混淆，避免反编译直接读出业务逻辑。
             // 依赖库 JNI 规则见 proguard-rules.pro。
             isMinifyEnabled = true
+            signingConfig = signingConfigs.findByName("release")
+                ?: if (allowDebugSigning) signingConfigs.getByName("debug") else null
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
