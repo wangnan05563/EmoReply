@@ -68,5 +68,5 @@
 
 1. 旧 SonarQube H2 数据库已损坏，原始历史分析数据无法恢复；本报告与基线报告是修复前后对比的有效依据。
 2. 全量测试覆盖率仍为 0.0%，质量门中的覆盖率条件因“新代码为空”而通过，不能视为覆盖率达标。
-3. Android instrumentation 基准测试未执行；`app` 模块无 JVM 单测源。
+3. Android instrumentation 基准测试未执行：本机只有 x86/x86_64 模拟器镜像，而 `ppocr-sdk` 的 JNI 库仅提供 arm64-v8a；需 arm64 真机或 arm64 系统镜像才能运行。`app` 模块无 JVM 单测源。
 4. AAB 体积由旧版约 15.5 MB 增至 24.9 MB，已核查为 arm64-v8a 原生库（OpenCV 22.6 MB、ONNX Runtime 17.9 MB、libc++ 1.3 MB）纳入打包，与原生库合并修复一致；APK 体积基本不变。
