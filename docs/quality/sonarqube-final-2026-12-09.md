@@ -61,7 +61,7 @@
 - 桌面 UI E2E：`node scripts/ui-e2e.js`，**PASS 51 / FAIL 0**。
 - Android `:app:testDebugUnitTest`：`NO-SOURCE`（无 JVM 单测源）；`ppocr-sdk` 的 `OCRBenchmarkTest` 为 instrumentation 基准测试，本次未执行。
 - 生产构建：`:app:assembleRelease :app:bundleRelease` **BUILD SUCCESSFUL**（5m34s）。
-  - APK：`release/build/app/outputs/apk/release/app-release.apk`，50,548,278 B，SHA-256 `2571FA02AF713AF1CFA93C7B14F2E95CE9B0CA91924A110D5E41CE373CE33D6F`，签名 `CN=EmoReply`。
+  - APK：`release/build/app/outputs/apk/release/app-release.apk`，50,548,278 B，SHA-256 `28CEB39CFD0F50E7BF63472D0A8BA9FB312458B200B606F11AE8C2C9BB6420C7`，签名 `CN=EmoReply`。
   - AAB：`release/build/app/outputs/bundle/release/app-release.aab`，24,885,006 B，SHA-256 `A5835C703F24E4CB9EB671D68FE9F8D8C19D7FC0345C573B71CA2133B8DFA22A`，签名校验通过。
 
 ## 遗留与风险
