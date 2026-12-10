@@ -69,6 +69,8 @@ tmp/
 /.screenshots/
 cleanup-logs/
 .cleanup-quarantine/
+# clean-release / Gradle 重试时改名的临时目录（如 xxx.trash-20261211-...）
+**/*.trash-*
 # 一键发布自动生成的发布说明占位符（正式发布前由人工替换为正式说明）
 release-notes-*.auto.md
 
