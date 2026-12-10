@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 
-ROOT = Path(r"D:\code\otherProjects\EmoReply")
+ROOT = Path(r"D:\code\EmoReply")
 REPO = "wangnan05563/EmoReply"
 API = "https://api.github.com/repos/" + REPO
 
