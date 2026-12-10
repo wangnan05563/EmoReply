@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="EmoReply 三期应用图标">
+  <title>EmoReply · 三期应用图标（暖语气泡）</title>
+  <desc>超椭圆徽标（深蓝 #08275E → 青 #21AFAF 垂直渐变）+ 暖白圆角对话气泡（左下尾）+ 暖珊瑚爱心 #FF8A73 + 薄荷青星光 #C5FEF5。画布 1024，徽标 900，圆角 250。</desc>
+  <defs>
+    <linearGradient id="erBadgeP3" x1="0" y1="62" x2="0" y2="962" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#08275E"/>
+      <stop offset="0.55" stop-color="#10517A"/>
+      <stop offset="1" stop-color="#21AFAF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 徽标底：超椭圆 -->
+  <path fill="url(#erBadgeP3)" d="M312 62 H712 A250 250 0 0 1 962 312 V712 A250 250 0 0 1 712 962 H312 A250 250 0 0 1 62 712 V312 A250 250 0 0 1 312 62 Z"/>
+
+  <!-- 对话气泡：圆角方形主体 + 左下尾 -->
+  <g fill="#FFF7EF">
+    <path d="M390 272 H610 A150 150 0 0 1 760 422 V532 A150 150 0 0 1 610 682 H390 A150 150 0 0 1 240 532 V422 A150 150 0 0 1 390 272 Z"/>
+    <path d="M336 612 C318 672 292 716 272 742 C276 750 286 753 296 748 C338 729 384 702 420 668 C392 646 362 626 336 612 Z"/>
+  </g>
+
+  <!-- 爱心：暖珊瑚（共情） -->
+  <path fill="#FF8A73" d="M500 612 C424 556 374 506 374 450 C374 411 404 386 438 386 C465 386 485 402 500 424 C515 402 535 386 562 386 C596 386 626 411 626 450 C626 506 576 556 500 612 Z"/>
+
+  <!-- 星光：薄荷青（AI） -->
+  <path fill="#C5FEF5" transform="translate(782 252)"
+        d="M0 -60 C5 -16 16 -5 60 0 C16 5 5 16 0 60 C-5 16 -16 5 -60 0 C-16 -5 -5 -16 0 -60 Z"/>
+</svg>
