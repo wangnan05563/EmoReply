@@ -58,6 +58,7 @@
     <string name="relation_need_name">请先填写联系人名称</string>
 
     <string name="kb_section_title">RAG 知识库（决策③，本机加密存储）</string>
+    <string name="kb_category_label">分类</string>
     <string name="kb_contact_hint">联系人（仅关系话术需要，可留空）</string>
     <string name="kb_text_hint">知识内容（如：给老板发生日祝福，语气正式一点）</string>
     <string name="kb_save">保存知识</string>
