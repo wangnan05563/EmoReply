@@ -16,6 +16,8 @@ EmoReply 三期 3D 毛绒图标资产构建
   - 3D 原图不是透明底，先按饱和色定位实体边界，再套与毛绒超椭圆匹配的圆角遮罩，
     裁掉影棚白底与底部投影；遮罩内缩 4.5%，避免深色桌面上出现白色描边。
   - 所有尺寸均由 1024 透明母版 Lanczos 缩放，保证小尺寸边缘干净。
+  - Android 自适应图标把 3D 方块缩进 72dp 安全区（约 108dp 的 62%），
+    外圈用方块自身边缘色渐变；避免满幅背景被启动器裁掉只露出白色气泡。
 """
 from __future__ import annotations
 
@@ -35,10 +37,9 @@ RESAMPLE = Image.Resampling.LANCZOS
 TILE_SIZE = 1024
 MASK_PAD = 0.045          # 母版四周透明留白（相对 1024）
 MASK_RADIUS = 0.31        # 超椭圆圆角半径（相对 1024）
+ADAPTIVE_FILL = 0.62      # 自适应前景：3D 方块占 108dp 画布的比例（安全区 72dp 内）
+LEGACY_FILL = 0.86        # 传统图标：3D 方块占画布比例，四周留同色边缘
 OFF_WHITE = (245, 247, 246)
-NAVY = (8, 39, 94)
-TEAL = (33, 175, 175)
-MID = (16, 81, 122)
 
 
 def build_tile() -> Image.Image:
@@ -132,34 +133,51 @@ def write_icns(path: Path, tile: Image.Image) -> None:
     print(f"icns {path} ({path.stat().st_size:,} B)")
 
 
-def gradient(size: int) -> Image.Image:
-    """品牌竖向渐变：深蓝 → 中段 → 青。"""
+def tile_edge_colors(tile: Image.Image) -> tuple[tuple[int, int, int], ...]:
+    """取 3D 方块上/中/下边缘色并压暗，作为外圈渐变，避免出现高亮硬边框。"""
+    x0, y0, x1, y1 = tile.getbbox()
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    top = tile.getpixel((cx, y0 + 10))[:3]
+    bottom = tile.getpixel((cx, y1 - 10))[:3]
+    left = tile.getpixel((x0 + 10, cy))[:3]
+    right = tile.getpixel((x1 - 10, cy))[:3]
+    mid = tuple((left[i] + right[i]) // 2 for i in range(3))
+    # 取样点仍是方块亮部，压暗后才不会在外圈形成一圈亮蓝/亮青边。
+    top = tuple(int(c * 0.55) for c in top)
+    mid = tuple(int(c * 0.75) for c in mid)
+    bottom = tuple(int(c * 0.90) for c in bottom)
+    return top, mid, bottom
+
+
+def gradient(size: int, top, mid, bottom) -> Image.Image:
+    """按方块边缘色生成竖向渐变，作为自适应图标外圈。"""
     img = Image.new("RGB", (size, size))
     draw = ImageDraw.Draw(img)
     for y in range(size):
         t = y / max(1, size - 1)
         if t <= 0.55:
             k = t / 0.55
-            a, b = NAVY, MID
+            a, b = top, mid
         else:
             k = (t - 0.55) / 0.45
-            a, b = MID, TEAL
+            a, b = mid, bottom
         color = tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
         draw.line([(0, y), (size, y)], fill=color)
     return img
 
 
-def full_bleed(tile: Image.Image, size: int, zoom: float = 1.06) -> Image.Image:
-    """Android 自适应/商店用全幅图：3D 徽标放大后铺满画布，四角用同向渐变兜底。"""
-    canvas = gradient(size).convert("RGBA")
-    inner = int(round(size * zoom))
-    scaled = tile.resize((inner, inner), RESAMPLE)
+def icon_on_dark_gradient(tile: Image.Image, size: int, fill: float) -> Image.Image:
+    """把 3D 方块缩到 fill 并居中，外圈用方块自身边缘色渐变。"""
+    content = tile.crop(tile.getbbox())
+    inner = max(1, int(round(size * fill)))
+    scaled = content.resize((inner, inner), RESAMPLE)
+    canvas = gradient(size, *tile_edge_colors(tile)).convert("RGBA")
     canvas.alpha_composite(scaled, ((size - inner) // 2, (size - inner) // 2))
     return canvas.convert("RGB")
 
 
 def transparent_foreground(size: int) -> Image.Image:
-    """自适应前景留空：全幅 3D 已放在 background 层，避免图标套图标。"""
+    """自适应前景留空：完整图标已放在 background 层，避免图层位移时露边。"""
     return Image.new("RGBA", (size, size), (0, 0, 0, 0))
 
 
@@ -191,11 +209,11 @@ def write_android_tree(base: Path, tile: Image.Image, *, store: bool,
     legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
     adaptive = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
 
-    # 传统启动器：全幅 3D 方块；圆形图标再套圆形裁切。
+    # 传统启动器：3D 方块缩到 86%，外圈用方块边缘色延展；圆形图标再套圆形裁切。
     for density, px in legacy.items():
         out = base / f"mipmap-{density}"
         out.mkdir(parents=True, exist_ok=True)
-        full = full_bleed(tile, px, 1.04)
+        full = icon_on_dark_gradient(tile, px, LEGACY_FILL)
         full.save(out / "ic_launcher.png")
         round_img = full.convert("RGBA")
         ss = 4
@@ -209,19 +227,22 @@ def write_android_tree(base: Path, tile: Image.Image, *, store: bool,
         round_img.putalpha(mask)
         round_img.save(out / "ic_launcher_round.png")
 
-    # 自适应图层：background 放全幅 3D，foreground 留空，避免“图标里再套一个图标”。
+    # 自适应图层：background 放“3D 方块 + 边缘色渐变”的完整图，foreground 留空。
+    # 不能把满幅 3D 图当 background——启动器只保留中央约 72/108，外圈会被裁掉。
     for density, px in adaptive.items():
         for folder in (base / f"drawable-{density}", base / f"mipmap-{density}"):
             folder.mkdir(parents=True, exist_ok=True)
-            full_bleed(tile, px, 1.06).save(folder / "ic_launcher_background.png")
+            icon_on_dark_gradient(tile, px, ADAPTIVE_FILL).save(
+                folder / "ic_launcher_background.png"
+            )
             transparent_foreground(px).save(folder / "ic_launcher_foreground.png")
 
     if store:
         out = base / "store"
         out.mkdir(parents=True, exist_ok=True)
-        full_bleed(tile, 512, 1.04).save(out / "ic_launcher-playstore.png")
+        icon_on_dark_gradient(tile, 512, LEGACY_FILL).save(out / "ic_launcher-playstore.png")
     else:
-        full_bleed(tile, 512, 1.04).save(
+        icon_on_dark_gradient(tile, 512, LEGACY_FILL).save(
             base / "mipmap-xxxhdpi" / "ic_launcher_playstore.png"
         )
 
@@ -261,3 +282,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- T01164：自适应启动器图标（Android 8+ / minSdk 26）
-     T08747：背景 = 满幅三期 3D 毛绒图，前景留空，避免“图标里再套图标”。 -->
+     T08747：背景 = 品牌渐变，前景 = 缩进 72dp 安全区的完整 3D 方块；
+     避免满幅背景被启动器裁掉，只露出白色气泡。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
