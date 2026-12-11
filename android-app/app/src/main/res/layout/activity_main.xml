@@ -14,6 +14,10 @@
         android:padding="12dp">
 
         <!-- ═══ 卡 1：连接状态（T01090：语义色 + 就绪折叠） ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_connection" />
+
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardConnection"
             android:layout_width="match_parent"
@@ -48,26 +52,26 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnNotifyAccess"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/btn_notify_access" />
+                    style="@style/Widget.EmoReply.ActionRow"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/btn_notify_access"
+                    app:icon="@drawable/ic_action_notifications" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnImeSettings"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/btn_ime_settings" />
+                    style="@style/Widget.EmoReply.ActionRow"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/btn_ime_settings"
+                    app:icon="@drawable/ic_action_keyboard" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnImePicker"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/btn_ime_picker" />
+                    style="@style/Widget.EmoReply.ActionRow"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/btn_ime_picker"
+                    app:icon="@drawable/ic_action_swap" />
 
                 <TextView
                     android:id="@+id/tvLast"
@@ -80,6 +84,10 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ═══ 卡 2：云端生成 ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_cloud" />
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -95,8 +103,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/llm_section_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12sp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/cbCloudEnabled"
@@ -155,29 +163,20 @@
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSaveLlm"
+                    style="@style/Widget.EmoReply.ActionRow.Primary"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/llm_save"
+                    app:icon="@drawable/ic_action_save" />
 
-                    <Button
-                        android:id="@+id/btnSaveLlm"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/llm_save" />
-
-                    <!-- T01091：连通性自检，回显模型名 + 耗时 -->
-                    <Button
-                        android:id="@+id/btnTestConnection"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/llm_test_connection" />
-                </LinearLayout>
+                <!-- T01091：连通性自检，回显模型名 + 耗时 -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTestConnection"
+                    style="@style/Widget.EmoReply.ActionRow"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/llm_test_connection"
+                    app:icon="@drawable/ic_action_wifi" />
 
                 <!-- T01147：精简模式开关（隐藏 IME 消息内容框与汇总提示框） -->
                 <com.google.android.material.switchmaterial.SwitchMaterial
@@ -197,24 +196,21 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ═══ 卡 3：生成质量（T01088/P8：风格 + 反馈 + 人设关系 + 知识库聚合前置） ═══ -->
+        <!-- ═══ 卡 3：回复偏好（原“生成质量”卡前半段） ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_reply" />
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp">
+            android:layout_marginBottom="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/quality_section_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -370,6 +366,25 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" />
 
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ═══ 卡 4：外观与反馈 ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_appearance" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
                 <!-- T01158 FR-9.1：暗色模式（跟随系统 / 浅色 / 暗色）+ AMOLED 纯黑 -->
                 <TextView
                     android:layout_width="wrap_content"
@@ -444,19 +459,24 @@
                     android:text="@string/feedback_empty"
                     android:textSize="12sp" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginBottom="16dp"
-                    android:background="?android:attr/listDivider" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/persona_section_title"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+        <!-- ═══ 卡 5：人设与关系 ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_persona" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -488,13 +508,12 @@
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPersonaSave"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.EmoReply.ActionRow.Primary"
                     android:layout_marginTop="8dp"
-                    android:text="@string/persona_save" />
+                    android:text="@string/persona_save"
+                    app:icon="@drawable/ic_action_person" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -525,27 +544,31 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRelationSave"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.EmoReply.ActionRow.Primary"
                     android:layout_marginTop="8dp"
-                    android:text="@string/relation_save" />
+                    android:text="@string/relation_save"
+                    app:icon="@drawable/ic_action_group" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginBottom="16dp"
-                    android:background="?android:attr/listDivider" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/kb_section_title"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+        <!-- ═══ 卡 6：知识库 ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_kb" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <Spinner
                     android:id="@+id/spKbCategory"
@@ -583,13 +606,12 @@
                         android:minLines="2" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnKbSave"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.EmoReply.ActionRow.Primary"
                     android:layout_marginTop="8dp"
-                    android:text="@string/kb_save" />
+                    android:text="@string/kb_save"
+                    app:icon="@drawable/ic_action_book" />
 
                 <TextView
                     android:id="@+id/tvKbStatus"
@@ -600,11 +622,12 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ═══ 卡 4：关于与更新（T01093：默认折叠） ═══ -->
+        <!-- ═══ 卡 7：关于与更新（T01093：默认折叠） ═══ -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardAbout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:layout_marginBottom="12dp">
 
             <LinearLayout
@@ -669,21 +692,20 @@
                         android:textColor="?android:attr/textColorSecondary"
                         android:textSize="12sp" />
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnCheckUpdate"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        style="@style/Widget.EmoReply.ActionRow"
                         android:layout_marginTop="8dp"
-                        android:text="@string/update_check" />
+                        android:text="@string/update_check"
+                        app:icon="@drawable/ic_action_refresh" />
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDoUpdate"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        style="@style/Widget.EmoReply.ActionRow.Primary"
+                        android:layout_marginTop="2dp"
                         android:enabled="false"
-                        android:text="@string/update_do_idle" />
+                        android:text="@string/update_do_idle"
+                        app:icon="@drawable/ic_action_download" />
 
                     <ProgressBar
                         android:id="@+id/pbUpdate"
@@ -705,6 +727,10 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ═══ 危险区（T01087/P1：视觉隔离 + 二次确认门槛） ═══ -->
+        <TextView
+            style="@style/Widget.EmoReply.SectionHeader"
+            android:text="@string/section_danger" />
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -719,13 +745,13 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnClearData"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.EmoReply.ActionRow"
                     android:text="@string/clear_data"
-                    android:textColor="@color/danger_text" />
+                    android:textColor="@color/danger_text"
+                    app:icon="@drawable/ic_action_delete"
+                    app:iconTint="@color/danger_text" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
