@@ -16,6 +16,15 @@
         android:layout_marginEnd="12dp"
         android:text="@string/intro_skip" />
 
+    <!-- T08747：首启走马灯顶部品牌位，使用三期 3D 毛绒图标 -->
+    <ImageView
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="4dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/ic_brand_logo" />
+
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/introPager"
         android:layout_width="match_parent"

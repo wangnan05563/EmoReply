@@ -622,6 +622,14 @@
                     android:orientation="horizontal"
                     android:padding="4dp">
 
+                    <!-- T08747：关于卡品牌位，使用三期 3D 毛绒图标 -->
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="8dp"
+                        android:contentDescription="@string/app_name"
+                        android:src="@drawable/ic_brand_logo" />
+
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

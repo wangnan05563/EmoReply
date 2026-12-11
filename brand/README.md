@@ -2,6 +2,7 @@
 
 > 版本 v1.0 ｜ 2026-09-27 ｜ 适用：EmoReply 高情商聊天回复助手（Android 输入法 / 桌面端 / iOS）
 > 定稿图形：超椭圆徽标 + 对话气泡（左下尾）+ 气泡内爱心 + 右上星光
+> **2026-12-11 T08747 修订**：正式图标已升级为三期 3D 毛绒渲染版（暖白气泡、珊瑚爱心），全套资源由 `_tools/build_phase3_3d_icons.py` 生成；本文的几何/安全区规范仍适用，材质与配色以 `phase3-icon-3d/README.md` 为准。
 
 ---
 
@@ -80,14 +81,14 @@ brand/
 │   ├── emoreply-logo-inverse.svg           # 反白版（白色图形，深色底用）
 │   └── emoreply-lockup.svg                 # 横向组合标（图形 + EmoReply 字标）
 ├── png/emoreply-{16,32,48,64,128,256,512,1024}.png   # 透明背景位图
-├── ico/emoreply.ico                        # Windows：16/24/32/48/64/128/256 七档内嵌
+├── ico/emoreply.ico                        # Windows：16/20/24/32/40/48/64/128/256 九档内嵌
 ├── icns/emoreply.icns                      # macOS：ic07/ic08/ic09/ic10（PNG 条目）
 ├── mono/emoreply-{mono,inverse}-{32,64,128,256,512}.png
 ├── android/
 │   ├── mipmap-{mdpi..xxxhdpi}/ic_launcher.png            # 方形（48→192，API<26 兜底）
 │   ├── mipmap-{mdpi..xxxhdpi}/ic_launcher_round.png      # 圆形
-│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_foreground.png # 自适应前景（108dp 画布，图形占 62%）
-│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_background.png # 自适应背景（108dp 满幅渐变）
+│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_foreground.png # 自适应前景（3D 版留空）
+│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_background.png # 自适应背景（3D 版为满幅毛绒图）
 │   └── store/ic_launcher-playstore.png     # 512，Google Play 用
 ├── ios/AppIcon.appiconset/                 # Xcode 直接拖入即可（15 张 + Contents.json，无 alpha 满幅版）
 ├── favicon/                                # favicon.ico（16/32/48）、apple-touch-icon 180、PWA 192/512
