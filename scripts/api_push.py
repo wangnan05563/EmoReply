@@ -6,6 +6,7 @@ uploaded chain is content-identical to the local one.
 """
 import base64
 import json
+import os
 import re
 import subprocess
 import urllib.error
@@ -14,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 
-ROOT = Path(r"D:\code\EmoReply")
+ROOT = Path(__file__).resolve().parents[1]   # 仓库根目录，随 checkout 位置自适应
 REPO = "wangnan05563/EmoReply"
 API = "https://api.github.com/repos/" + REPO
 
@@ -27,6 +28,10 @@ def g(args, text=True, timeout=90):
 
 
 def get_token():
+    # 优先环境变量（CI / 凭证管理器注入），其次 ~/.git-credentials。
+    for key in ("GITHUB_TOKEN", "GH_TOKEN"):
+        if os.environ.get(key):
+            return os.environ[key]
     for line in (Path.home() / ".git-credentials").read_text(encoding="utf-8").splitlines():
         if "github.com" in line:
             u = urlparse(line.strip())
@@ -132,6 +137,8 @@ def _push_one(sha, idx, shas, local_base, prev_commit, prev_tree, token):
 
 def main():
     token = get_token()
+    # 先同步远端，避免 origin/main 是过期引用导致误报 "remote moved"
+    g(["fetch", "origin", "main"])
     local_base = g(["rev-parse", "origin/main"])
     ref = api("/git/ref/heads/main", token)
     remote_sha = ref["object"]["sha"]
@@ -159,8 +166,13 @@ def main():
     upd = api("/git/refs/heads/main", token, "PATCH", {"sha": prev_commit, "force": False})
     print("remote main -> %s" % upd["object"]["sha"], flush=True)
 
-    # keep local branch + tracking ref aligned with the uploaded chain
-    g(["update-ref", "refs/heads/main", prev_commit])
+    # keep local branch + tracking ref aligned with the uploaded chain.
+    # 若某笔提交被 REWRITTEN，HEAD 指向新链后索引仍是旧树，必须 reset --mixed 同步，
+    # 否则 git status 会报一整片假修改。
+    if prev_commit != shas[-1]:
+        g(["reset", "--mixed", prev_commit])
+    else:
+        g(["update-ref", "refs/heads/main", prev_commit])
     g(["update-ref", "refs/remotes/origin/main", prev_commit])
     print("local HEAD  -> %s" % g(["rev-parse", "HEAD"]), flush=True)
     print("status: %s" % (g(["status", "--porcelain=v1"]) or "(clean)"), flush=True)

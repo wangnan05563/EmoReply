@@ -32,6 +32,11 @@ if (m) {
   pkg.version = `0.1.0-${pkg.version}`;
   modified = true;
   console.log(`[pkg-semver] 临时版本 -> ${pkg.version}`);
+} else if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(pkg.version || '')) {
+  // 约定外的写法（如 20261211-3 / 2026121-003）直接失败，别让 electron-builder 抛
+  // "invalid semver" 把根因埋在打包日志里。
+  console.error(`[pkg-semver] package.json version 既非 YYYYMMDD-NNN 也非合法 semver：${pkg.version}`);
+  process.exit(2);
 }
 
 const repoRoot = path.join(__dirname, '..', '..');
