@@ -10,14 +10,16 @@ EmoReply 三期 3D 毛绒图标资产构建
   brand/phase3-icon-3d/emoreply-icon-phase3-3d-tile-512.png
   brand/png、brand/ico、brand/favicon、brand/android、brand/ios
   desktop-app/assets/emoreply.ico / favicon.ico / emoreply.icns / emoreply-*.png
-  android-app/app/src/main/res 下的启动器图标、自适应前景、商店图、App 内 logo
+  android-app/app/src/main/res 下的启动器图标、自适应背景、App 内 logo
+  （app res 只落 @drawable 自适应层，不再生成无人引用的 @mipmap 副本与商店图）
 
 说明：
   - 3D 原图不是透明底，先按饱和色定位实体边界，再套与毛绒超椭圆匹配的圆角遮罩，
     裁掉影棚白底与底部投影；遮罩内缩 4.5%，避免深色桌面上出现白色描边。
   - 所有尺寸均由 1024 透明母版 Lanczos 缩放，保证小尺寸边缘干净。
-  - Android 自适应图标把 3D 方块缩进 72dp 安全区（约 108dp 的 62%），
+  - Android 自适应图标把 3D 方块缩进 66dp 安全区（约 108dp 的 60%），
     外圈用方块自身边缘色渐变；避免满幅背景被启动器裁掉只露出白色气泡。
+  - 仅依赖 Pillow（见同目录 requirements.txt），不再依赖 numpy。
 """
 from __future__ import annotations
 
@@ -25,7 +27,6 @@ import io
 import struct
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageDraw
 
 BRAND = Path(__file__).resolve().parents[1]
@@ -37,7 +38,7 @@ RESAMPLE = Image.Resampling.LANCZOS
 TILE_SIZE = 1024
 MASK_PAD = 0.045          # 母版四周透明留白（相对 1024）
 MASK_RADIUS = 0.31        # 超椭圆圆角半径（相对 1024）
-ADAPTIVE_FILL = 0.62      # 自适应前景：3D 方块占 108dp 画布的比例（安全区 72dp 内）
+ADAPTIVE_FILL = 0.60      # 自适应背景：3D 方块占 108dp 画布的比例（≤66dp 安全区，留 1dp 余量）
 LEGACY_FILL = 0.86        # 传统图标：3D 方块占画布比例，四周留同色边缘
 OFF_WHITE = (245, 247, 246)
 
@@ -47,20 +48,32 @@ def build_tile() -> Image.Image:
     src = Image.open(SRC).convert("RGB")
     # 先缩到 1024 做实体定位，再按比例映射回 4K 裁切，兼顾速度与精度。
     probe = src.resize((1024, 1024), RESAMPLE)
-    arr = np.asarray(probe).astype(np.int16)
-    sat = arr.max(axis=2) - arr.min(axis=2)
-    gray = arr.mean(axis=2)
-    solid = (sat > 45) & (gray < 235)
-    ys, xs = np.where(solid)
-    if len(xs) == 0:
+    # 纯 PIL 扫描定位实体（不依赖 numpy）：高饱和且非白像素视为主体。
+    px = probe.load()
+    min_x, min_y, max_x, max_y = 1024, 1024, -1, -1
+    for y in range(1024):
+        for x in range(1024):
+            r, g, b = px[x, y]
+            if max(r, g, b) - min(r, g, b) > 45 and (r + g + b) / 3 < 235:
+                if x < min_x:
+                    min_x = x
+                if x > max_x:
+                    max_x = x
+                if y < min_y:
+                    min_y = y
+                if y > max_y:
+                    max_y = y
+    if max_x < 0:
         raise RuntimeError("未能在源图中定位到彩色图标主体")
     scale = src.width / 1024.0
-    x0, x1 = int(xs.min() * scale), int(xs.max() * scale)
-    y0, y1 = int(ys.min() * scale), int(ys.max() * scale)
+    x0, x1 = int(min_x * scale), int(max_x * scale)
+    y0, y1 = int(min_y * scale), int(max_y * scale)
     w, h = x1 - x0 + 1, y1 - y0 + 1
-    side = int(max(w, h) * 1.02)
+    side = min(int(max(w, h) * 1.02), src.width, src.height)
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-    left, top = cx - side // 2, cy - side // 2
+    # 主体贴边时把裁切框夹回源图内，避免 PIL 用黑色填充越界区、在圆角外沿留黑边。
+    left = max(0, min(cx - side // 2, src.width - side))
+    top = max(0, min(cy - side // 2, src.height - side))
     crop = src.crop((left, top, left + side, top + side)).resize(
         (TILE_SIZE, TILE_SIZE), RESAMPLE
     )
@@ -205,7 +218,7 @@ def write_brand(tile: Image.Image) -> None:
 
 
 def write_android_tree(base: Path, tile: Image.Image, *, store: bool,
-                       in_app_logo: bool) -> None:
+                       in_app_logo: bool, mirror_mipmap: bool = True) -> None:
     legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
     adaptive = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
 
@@ -229,8 +242,12 @@ def write_android_tree(base: Path, tile: Image.Image, *, store: bool,
 
     # 自适应图层：background 放“3D 方块 + 边缘色渐变”的完整图，foreground 留空。
     # 不能把满幅 3D 图当 background——启动器只保留中央约 72/108，外圈会被裁掉。
+    # mirror_mipmap=False 用于 app res：只落 @drawable，不再生成无人引用的 mipmap 副本。
     for density, px in adaptive.items():
-        for folder in (base / f"drawable-{density}", base / f"mipmap-{density}"):
+        folders = [base / f"drawable-{density}"]
+        if mirror_mipmap:
+            folders.append(base / f"mipmap-{density}")
+        for folder in folders:
             folder.mkdir(parents=True, exist_ok=True)
             icon_on_dark_gradient(tile, px, ADAPTIVE_FILL).save(
                 folder / "ic_launcher_background.png"
@@ -241,7 +258,7 @@ def write_android_tree(base: Path, tile: Image.Image, *, store: bool,
         out = base / "store"
         out.mkdir(parents=True, exist_ok=True)
         icon_on_dark_gradient(tile, 512, LEGACY_FILL).save(out / "ic_launcher-playstore.png")
-    else:
+    elif mirror_mipmap:
         icon_on_dark_gradient(tile, 512, LEGACY_FILL).save(
             base / "mipmap-xxxhdpi" / "ic_launcher_playstore.png"
         )
@@ -275,7 +292,7 @@ def main() -> None:
     write_android_tree(BRAND / "android", tile, store=True, in_app_logo=False)
     write_android_tree(
         ROOT / "android-app" / "app" / "src" / "main" / "res",
-        tile, store=False, in_app_logo=True,
+        tile, store=False, in_app_logo=True, mirror_mipmap=False,
     )
     print("done: 3D icon assets generated")
 

@@ -87,8 +87,8 @@ brand/
 ├── android/
 │   ├── mipmap-{mdpi..xxxhdpi}/ic_launcher.png            # 方形（48→192，API<26 兜底）
 │   ├── mipmap-{mdpi..xxxhdpi}/ic_launcher_round.png      # 圆形
-│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_foreground.png # 自适应前景（3D 版留空）
-│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_background.png # 自适应背景（3D 版为满幅毛绒图）
+│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_foreground.png # 自适应前景（3D 版为全透明占位）
+│   ├── drawable-{mdpi..xxxhdpi}/ic_launcher_background.png # 自适应背景（渐变底 + 3D 方块 60%）
 │   └── store/ic_launcher-playstore.png     # 512，Google Play 用
 ├── ios/AppIcon.appiconset/                 # Xcode 直接拖入即可（15 张 + Contents.json，无 alpha 满幅版）
 ├── favicon/                                # favicon.ico（16/32/48）、apple-touch-icon 180、PWA 192/512
@@ -117,7 +117,7 @@ T01163 定稿 cand-3 后已重跑该脚本，**仓库 OG 图与主标统一为�
 | Windows 可执行文件 / 安装包 | `ico/emoreply.ico` |
 | macOS App / Electron 打包 | `icns/emoreply.icns` |
 | 桌面快捷方式 / 任务栏 / 系统托盘 | `ico/emoreply.ico`（托盘建议 `mono/emoreply-mono-32.png`） |
-| Android 启动器（Android 8+ 自适应） | `android/mipmap-*/ic_launcher_foreground.png` + `_background.png` |
+| Android 启动器（Android 8+ 自适应） | `android/drawable-*/ic_launcher_background.png`（前景层为透明占位，无需替换） |
 | Android 旧版 / 通知小图标 | `android/mipmap-*/ic_launcher.png`（通知请用 `mono/emoreply-inverse-*.png`） |
 | Google Play 商店 | `android/store/ic_launcher-playstore.png` |
 | 网站 favicon / PWA | `png/emoreply-64.png`（建议另导出 favicon.ico） |
@@ -144,7 +144,8 @@ win = new BrowserWindow({
 **Android（T01164 已接入）**——文件已落到 `android-app/app/src/main/res/`：
 
 - `mipmap-{mdpi..xxxhdpi}/ic_launcher.png`、`ic_launcher_round.png`（方形/圆形兜底）
-- `drawable-{mdpi..xxxhdpi}/ic_launcher_foreground.png`（108dp 画布、图形 62%）、`ic_launcher_background.png`（满幅渐变）
+- `drawable-{mdpi..xxxhdpi}/ic_launcher_background.png`（渐变底 + 3D 方块占 108dp 画布 60%）、`ic_launcher_foreground.png`（全透明占位，仅满足 `<foreground>` 引用）
+- `mipmap-{mdpi..xxxhdpi}/ic_launcher.png`、`ic_launcher_round.png`（方形/圆形兜底，仅这两类保留在 @mipmap；app res 不再复制 background/foreground/playstore 到 @mipmap）
 - `mipmap-anydpi-v26/ic_launcher.xml`、`ic_launcher_round.xml`（`<adaptive-icon>` 组合上述图层）
 - `AndroidManifest.xml` 的 `<application>` 增加 `android:icon="@mipmap/ic_launcher"`、`android:roundIcon="@mipmap/ic_launcher_round"`
 

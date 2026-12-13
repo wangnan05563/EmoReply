@@ -68,9 +68,10 @@ Convert this flat app icon logo into a single ultra-realistic 3D plush object, c
 - 背景抽样：四角像素约 `#EEF0EF`–`#FCFDFC`，为干净的浅灰白影棚过渡；下方柔影自然，物体呈漂浮状态。
 - 色彩一致性：深蓝/青渐变、暖白气泡与珊瑚爱心与扁平稿对应；受毛发受光影响，星光与爱心饱和度略高于平面稿，属于 3D 材质的正常表现。
 - 图标切图：按饱和色定位徽标实体边界，4.5% 内缩圆角遮罩裁掉白底与投影，生成 1024 透明母版；16/24/32/48 小尺寸逐级检查，气泡尾、爱心与星光仍可辨。
-- 接入验证：Windows ICO 含 16–256 共 9 档；Android 自适应图标使用全幅 3D 背景 + 透明前景，传统方形/圆形图标、512 商店图与 App 内 `ic_brand_logo` 均已替换；桌面欢迎向导新增 64px 品牌图。
+- 接入验证：Windows ICO 含 16–256 共 9 档；Android 自适应图标为「渐变底 + 占 108dp 画布 60% 的 3D 方块」背景层 + 全透明前景层（方块落在 66dp 安全区内），传统方形/圆形图标、512 商店图与 App 内 `ic_brand_logo` 均已替换；桌面欢迎向导新增 64px 品牌图。
 
 ## 7. 维护方式
 
-- 换图或调整留白/圆角时，重新运行 `brand/_tools/build_phase3_3d_icons.py`，会一次生成 `brand/`、`desktop-app/assets/` 与 `android-app` 的全部图标资源。
+- 换图或调整留白/圆角时，重新运行 `brand/_tools/build_phase3_3d_icons.py`（仅依赖 Pillow，见同目录 `requirements.txt`），会一次生成 `brand/`、`desktop-app/assets/` 与 `android-app` 的全部图标资源。
 - 3D 成图仍是视觉资产，不是可用的 3D 模型；如需动画版，可在此基础上另立「毛绒图标动效」任务。
+- 体积提示：`emoreply-icon-phase3-3d-4k.png` 约 10.3MB，属于仓库里最大的二进制资产；后续换稿建议走 Git LFS 或外置设计盘，历史迁移需重写提交并强推、会破坏已有 `20261211-*` tag，故本轮未执行。
