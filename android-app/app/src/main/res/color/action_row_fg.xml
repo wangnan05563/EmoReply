@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- T08756：次要操作行前景色。禁用态按 M3 规范降到 38% 不透明度，
+         用主题色角色而非固定色值，深色/AMOLED/动态取色下都能自适应。 -->
+    <item android:state_enabled="false" android:alpha="0.38" android:color="?attr/colorOnSurfaceVariant" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

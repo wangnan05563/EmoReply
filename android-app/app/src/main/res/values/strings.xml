@@ -5,9 +5,9 @@
     <string name="reader_service_label">EmoReply 读屏（pull 模式原型）</string>
     <string name="reader_service_description">仅用于 EmoReply 输入法在您主动点击「读屏」按钮时，读取当前微信聊天窗口的可见文本以生成回复。不在后台收集内容、不模拟点击、内容不外传不保存。可随时在系统无障碍设置中关闭。</string>
 
-    <string name="btn_notify_access">通知权限</string>
-    <string name="btn_ime_settings">启用键盘</string>
-    <string name="btn_ime_picker">切换键盘</string>
+    <string name="btn_notify_access">① 授权通知权限</string>
+    <string name="btn_ime_settings">② 启用 EmoReply 输入法</string>
+    <string name="btn_ime_picker">③ 切换输入法</string>
 
     <string name="status_template">通知监听：%1$s\n输入法启用：%2$s\n输入法为默认：%3$s</string>
     <string name="last_none">最近捕获：暂无（收到微信/钉钉通知后自动出现候选）</string>
@@ -18,12 +18,11 @@
     <string name="llm_base_url_hint">接口地址，如 https://api.deepseek.com/v1</string>
     <string name="llm_model_hint">模型名，如 deepseek-chat</string>
     <string name="llm_api_key_hint">API Key（仅保存在本机，不上传、不入仓库）</string>
-    <string name="llm_save">保存</string>
+    <string name="llm_save">保存设置</string>
     <string name="llm_status_on">云端生成：已启用（%1$s / %2$s）</string>
     <string name="llm_status_off">云端生成：未启用（使用本地模板桩）</string>
     <string name="llm_status_saved">已保存。密钥仅存于本机应用私有目录。</string>
 
-    <string name="update_section_title">版本更新</string>
     <string name="update_repo">内置仓库：%1$s（GitHub releases）</string>
     <string name="update_check">检查更新</string>
     <string name="update_do_idle">立即更新</string>
@@ -47,7 +46,6 @@
     <string name="clear_confirm_no">取消</string>
     <string name="style_saved">回复风格已切换为「%1$s」</string>
 
-    <string name="persona_section_title">人设与关系（FR-5.1/5.2，本机加密存储）</string>
     <string name="persona_me_hint">自称（如：小王），用于生成语气</string>
     <string name="persona_banned_hint">禁语，逗号分隔（候选出现即拦截）</string>
     <string name="persona_save">保存人设</string>
@@ -57,7 +55,6 @@
     <string name="relation_saved">%1$s 已标注为「%2$s」</string>
     <string name="relation_need_name">请先填写联系人名称</string>
 
-    <string name="kb_section_title">RAG 知识库（决策③，本机加密存储）</string>
     <string name="kb_category_label">分类</string>
     <string name="kb_contact_hint">联系人（仅关系话术需要，可留空）</string>
     <string name="kb_text_hint">知识内容（如：给老板发生日祝福，语气正式一点）</string>
@@ -66,7 +63,6 @@
     <string name="kb_need_text">请填写知识内容</string>
     <string name="kb_status">知识条目：%1$d 条（生成时按相关性自动引用，最多 3 条）</string>
 
-    <string name="quality_section_title">生成质量</string>
     <string name="section_connection">连接与权限</string>
     <string name="section_cloud">云端生成</string>
     <string name="section_reply">回复偏好</string>

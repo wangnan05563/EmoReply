@@ -825,7 +825,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 按钮回到「发现新版本 X，立即更新」待命态（pendingUpdate 保留，可再次点击）。 */
+    /** 按钮回到「更新 1.2.3」待命态（pendingUpdate 保留，可再次点击）。 */
     private fun setBtnUpdateIdle(btn: Button, release: UpdateManager.ReleaseInfo) {
         btn.text = getString(R.string.update_do, release.versionName)
         btn.isEnabled = true

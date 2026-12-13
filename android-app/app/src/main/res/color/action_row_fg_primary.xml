@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- T08756：主操作行前景色（保存/更新）。禁用态 38% 透明，
+         修复 btnDoUpdate 禁用后仍显示满色、看起来可点的问题。 -->
+    <item android:state_enabled="false" android:alpha="0.38" android:color="?attr/colorPrimary" />
+    <item android:color="?attr/colorPrimary" />
+</selector>

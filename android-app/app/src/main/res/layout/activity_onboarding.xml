@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- T03722：首启走马灯容器——轮播页 + 分页圆点 + 跳过/下一步 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/rootOnboarding"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -16,14 +17,15 @@
         android:layout_marginEnd="12dp"
         android:text="@string/intro_skip" />
 
-    <!-- T08747：首启走马灯顶部品牌位，使用三期 3D 毛绒图标 -->
+    <!-- T08747：首启走马灯顶部品牌位（T08756：64dp，给轮播正文留出高度；装饰图不朗读） -->
     <ImageView
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="4dp"
-        android:contentDescription="@string/app_name"
-        android:src="@drawable/ic_brand_logo" />
+        android:contentDescription="@null"
+        android:src="@drawable/ic_brand_logo"
+        tools:ignore="ContentDescription" />
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/introPager"
