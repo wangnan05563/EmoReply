@@ -264,7 +264,7 @@ def write_android_tree(base: Path, tile: Image.Image, *, store: bool,
         )
 
     if in_app_logo:
-        # App 内品牌位：About 28dp / 引导页 80dp，按 xxhdpi 384、xxxhdpi 512 出图。
+        # App 内品牌位：About 28dp / 引导页 64dp（T08756 由 80dp 下调），按 xxhdpi 384、xxxhdpi 512 出图。
         for density, px in (("xxhdpi", 384), ("xxxhdpi", 512)):
             out = base / f"drawable-{density}"
             out.mkdir(parents=True, exist_ok=True)
