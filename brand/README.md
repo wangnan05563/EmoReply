@@ -23,7 +23,7 @@
 | B | 双气泡 + 星光 | 紫 → 品红 | 备选，小尺寸下两气泡边界易糊 |
 | **C（定稿）** | 气泡 + 爱心 + 星光 | **深蓝 #08275E → 青 #21AFAF** | ✅ 元素最少、语义最准、深底浅图在小尺寸对比度最高 |
 
-三稿原图保留在 `_source/`，换稿只需修改 `_tools/build_assets.py` 顶部 `SRC` 一行后重跑脚本。
+三稿原图保留在 `_source/`。**当前图标是 3D 毛绒稿**：输入 `phase3-icon-3d/emoreply-icon-phase3-3d-4k.png`，由 `_tools/build_phase3_3d_icons.py` 生成；`_tools/build_assets.py` 只用于扁平稿历史重建，重跑会覆盖 `brand/android` 等共享输出，不要与 3D 稿混用。
 
 ## 3. 色彩规范
 
@@ -101,7 +101,7 @@ brand/
 ├── social-preview-cand-{a,b,c}.png         # 三稿对应预览（默认输出 = cand-c = 定稿）
 ├── _source/                                # AI 生成候选稿（cand-1/2/3）+ 去背母版 master-1024.png
 │   └── backup/social-preview-prev-cand-a-20260927.png   # 旧版紫系 OG 图备份
-└── _tools/build_assets.py                  # 一键重建（换稿/改色只需改顶部常量）
+└── _tools/build_assets.py                  # 扁平稿历史脚本（当前 3D 图标用 build_phase3_3d_icons.py）
 ```
 
 ### 与社交预览图的一致性
