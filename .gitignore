@@ -34,6 +34,14 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+# Python 测试/静态分析缓存：可能落在仓库根或各子模块，均可重建
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
 # T05727 合成语料与评测产物（gen_baseline_corpus.py 可复现，不入库）
 m1-core/baseline/
 
