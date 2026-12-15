@@ -62,7 +62,7 @@ $NpmCmd      = Join-Path $NodeDir 'npm.cmd'
 $Staging     = Join-Path $NodeRoot '.staging'
 
 # 构建相关的落点：交付物与工程私有产物收敛在 release；npm 下载缓存一律不放工程内：
-#   npm-cache —— 优先取环境变量 npm_config_cache（如 D:\code\Data_npm\npm-cache，多项目共用），
+#   npm-cache —— 优先取环境变量 npm_config_cache（如 D:\Code\Data_npm\npm-cache，多项目共用），
 #               未设置时回落到 npm 自身默认位置 %LOCALAPPDATA%\npm-cache（仍在工程外，
 #               单机无配置也能构建，且不会让工作空间随构建变大）
 #   desktop   —— 打包产物（Electron 运行时 + resources\app）

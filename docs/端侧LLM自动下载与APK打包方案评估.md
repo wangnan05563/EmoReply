@@ -284,9 +284,9 @@ interface ModelManager {
 ### 6.1 构建验证
 
 ```powershell
-$env:JAVA_HOME='D:\code\Java\zulu17.52.17-ca-jdk17.0.12-win_x64'
+$env:JAVA_HOME='D:\Code\Java\zulu17.52.17-ca-jdk17.0.12-win_x64'
 $env:GRADLE_USER_HOME='D:\UserData\Data_Gradle'
-& 'E:\Android\gradle-8.9\bin\gradle.bat' -p 'D:\code\otherProjects\EmoReply\android-app' assembleDebug --offline
+& 'E:\Android\gradle-8.9\bin\gradle.bat' -p 'D:\Code\otherProjects\EmoReply\android-app' assembleDebug --offline
 ```
 
 验收：

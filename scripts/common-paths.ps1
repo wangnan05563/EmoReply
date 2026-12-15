@@ -49,6 +49,6 @@ function Resolve-NodeRoot {
         } catch { }
     }
     throw ("无法确定 Node 工具链目录：请在 scripts\config.local.json 的 runtime.node_root 指定" +
-        "（例：D:\code\Data_node\node，与其他项目共用），或设置 NODE_ROOT 环境变量。" +
+        "（例：D:\Code\Data_node\node，与其他项目共用），或设置 NODE_ROOT 环境变量。" +
         "不要把工具链放进工程目录。工程根：{0}" -f $ProjectRoot)
 }

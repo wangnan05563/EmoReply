@@ -364,7 +364,7 @@ scripts\安卓推送测试.cmd
 >
 > **多项目共享的依赖缓存放在 `release/` 之外，由环境变量指定**：
 > `GRADLE_USER_HOME`（默认建议 `D:\UserData\Data_Gradle`）与 `npm_config_cache`（默认建议
-> `D:\code\Data_npm\npm-cache`）。构建脚本优先读取这两个环境变量，未设置时才回落到
+> `D:\Code\Data_npm\npm-cache`）。构建脚本优先读取这两个环境变量，未设置时才回落到
 > `release\gradle-home` / `release\npm-cache`，因此没有配置的机器也能直接构建。
 
 首次使用还需在系统设置里完成三步授权：**通知使用权** → **启用输入法** → **设为默认输入法**（应用首页可一键跳转对应设置页）。
