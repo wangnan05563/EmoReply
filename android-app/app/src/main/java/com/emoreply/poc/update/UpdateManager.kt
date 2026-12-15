@@ -84,9 +84,11 @@ object UpdateManager {
         )
     }
 
-    // ---- 版本号比较（照搬桌面 updater.js versionKey/compareVersions）----
-    // 仓库标签可能是 YYYYMMDD-NNN（桌面日期序号）或 semver；安卓 versionName 为 semver。
-    // 优先日期序号，其次点分 semver；口径不同不硬比（返回 0），避免把 0.1.0 误判成比日期版更新。
+    // ---- 版本号比较（同源桌面 updater.js versionKey/compareVersions）----
+    // 仓库标签为 YYYYMMDD-NNN（日期序号）；发布脚本已同步把安卓 versionName 写成同一串，
+    // 因此正常情况下两端同口径直接比数值。仅历史安装包仍是 semver "0.1.0-poc"。
+    private const val KIND_DATE = "date"
+    private const val KIND_SEMVER = "semver"
     private val DATE_SEQ_RE = Regex("""(\d{8})-(\d{3})""")
     private val SEMVER_RE = Regex("""^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$""")
     private val NAME_RE = Regex("""^[\w][\w.\- ()+]*$""")
@@ -97,10 +99,10 @@ object UpdateManager {
     private fun versionKey(raw: String?): VersionKey? {
         val s = (raw ?: "").trim()
         DATE_SEQ_RE.find(s)?.let { m ->
-            return VersionKey("date", m.groupValues[1].toLong(), m.groupValues[2].toLong())
+            return VersionKey(KIND_DATE, m.groupValues[1].toLong(), m.groupValues[2].toLong())
         }
         SEMVER_RE.matchEntire(s)?.let { m ->
-            return VersionKey("semver", m.groupValues[1].toLong(), m.groupValues[2].toLong(), m.groupValues[3].toLong())
+            return VersionKey(KIND_SEMVER, m.groupValues[1].toLong(), m.groupValues[2].toLong(), m.groupValues[3].toLong())
         }
         return null
     }
@@ -110,7 +112,13 @@ object UpdateManager {
         val x = versionKey(older)
         val y = versionKey(newer) ?: return null
         if (x == null) return 1
-        if (x.kind != y.kind) return 0
+        if (x.kind != y.kind) {
+            // 0.x 的 semver 是历史安装包（versionName 曾固定写死 0.1.0-poc），
+            // 一定早于任何日期序号版本：判为「更旧」才能让老用户收到第一次更新。
+            // 其余口径不一致仍返回 0，避免把读不懂的版本误判成升级。
+            if (x.kind == KIND_SEMVER && x.a == 0L && y.kind == KIND_DATE) return -1
+            return 0
+        }
         val d = if (x.a != y.a) x.a - y.a else if (x.b != y.b) x.b - y.b else x.c - y.c
         return if (d < 0) -1 else if (d > 0) 1 else 0
     }

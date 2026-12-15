@@ -13,13 +13,18 @@
       - version    : written back as "yyyyMMdd-NNN" (for example 20260927-001)
 
     T01335: also bumps the Android versionCode in app/build.gradle.kts.
-    UpdateManager compares manifest versionCode against the installed
-    longVersionCode (remote > local), so a hardcoded versionCode=1 makes the
-    update check never fire. Android versionCode must be an Int32, so it is
+    UpdateManager compares the manifest versionName against the GitHub release
+    tag, and the platform needs a strictly increasing longVersionCode for an
+    in-place upgrade, so a hardcoded versionCode=1 makes the update check never
+    fire (and install-over fails). Android versionCode must be an Int32, so it is
     derived as (days since 2020-01-01) * 100 + seq -- small, strictly
     increasing, and safe for a single Int (246301 on 2026-09-29).
     If the file already holds a HIGHER versionCode, that value is kept and
     incremented by 1 instead (never let it go backwards).
+
+    T08755: also writes the same version value into the Android versionName,
+    so the in-app "About" card and the update check both see yyyyMMdd-NNN
+    instead of a frozen "0.1.0-poc".
 
     The write keeps the rest of package.json untouched (only the "version"
     field value is replaced), then reads the file back and verifies.
@@ -209,6 +214,27 @@ if (-not $NoAndroid) {
             exit 1
         }
         Write-Host "[PatchVersion] Android versionCode $curVc -> $newVc -> $GradlePath"
+
+        # --- T08755: keep versionName in lockstep with the release tag ---
+        # The in-app "About" card reads versionName and UpdateManager compares it
+        # against the GitHub tag; a hardcoded "0.1.0-poc" froze both, so every
+        # check reported "already up to date". Write the same YYYYMMDD-NNN value.
+        $ktsCur = [System.IO.File]::ReadAllText($GradlePath, $ktsEnc)
+        $vnMatch = [regex]::Match($ktsCur, 'versionName\s*=\s*"[^"]*"')
+        if (-not $vnMatch.Success) {
+            Write-Host "[PatchVersion][ERROR] no versionName field in $GradlePath"
+            exit 1
+        }
+        $oldVn = $vnMatch.Value
+        $ktsVn = $ktsCur.Remove($vnMatch.Index, $vnMatch.Length).Insert(
+            $vnMatch.Index, 'versionName = "' + $versionValue + '"')
+        [System.IO.File]::WriteAllText($GradlePath, $ktsVn, $ktsEnc)
+        $vnVerify = [regex]::Match([System.IO.File]::ReadAllText($GradlePath, $ktsEnc), 'versionName\s*=\s*"([^"]*)"')
+        if (-not $vnVerify.Success -or $vnVerify.Groups[1].Value -ne $versionValue) {
+            Write-Host "[PatchVersion][ERROR] versionName verify failed, expect $versionValue"
+            exit 1
+        }
+        Write-Host "[PatchVersion] Android $oldVn -> versionName = `"$versionValue`" -> $GradlePath"
     }
 }
 exit 0
