@@ -1,0 +1,265 @@
+{
+  "projectKey": "EmoReply",
+  "revision": "afbb22daf296328b23bc86e2cc686199c3c5d264",
+  "analysisId": "041a9d78-647e-4a90-b570-037ee9e5e02c",
+  "ceTaskId": "d6057adc-f757-437c-85e9-477df913666d",
+  "capturedAt": "2026-12-17T05:54:59+08:00",
+  "issueTotal": 0,
+  "issues": [],
+  "hotspotTotal": 13,
+  "hotspots": [
+    {
+      "key": "63e04479-bb6d-4feb-a362-d1f384d08009",
+      "component": "EmoReply:m1-core/scripts/collect_baseline_device.py",
+      "line": 40,
+      "ruleKey": null,
+      "securityCategory": "dos",
+      "vulnerabilityProbability": "MEDIUM",
+      "message": "Make sure the regex used here, which is vulnerable to polynomial runtime due to backtracking, cannot lead to denial of service.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: regex only parses local adb logcat / git metadata with bounded input; no untrusted input, DoS risk not applicable.",
+      "updatedAt": "2026-12-17T02:41:15+08:00"
+    },
+    {
+      "key": "f39506b4-d48d-411f-bcba-92112de7fcdb",
+      "component": "EmoReply:m1-core/scripts/collect_baseline_device.py",
+      "line": 42,
+      "ruleKey": null,
+      "securityCategory": "dos",
+      "vulnerabilityProbability": "MEDIUM",
+      "message": "Make sure the regex used here, which is vulnerable to polynomial runtime due to backtracking, cannot lead to denial of service.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: regex only parses local adb logcat / git metadata with bounded input; no untrusted input, DoS risk not applicable.",
+      "updatedAt": "2026-12-17T02:41:20+08:00"
+    },
+    {
+      "key": "9e004a6b-4abf-4edf-bab5-5b48ca01072a",
+      "component": "EmoReply:scripts/api_push.py",
+      "line": 60,
+      "ruleKey": null,
+      "securityCategory": "dos",
+      "vulnerabilityProbability": "MEDIUM",
+      "message": "Make sure the regex used here, which is vulnerable to polynomial runtime due to backtracking, cannot lead to denial of service.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: regex only parses local adb logcat / git metadata with bounded input; no untrusted input, DoS risk not applicable.",
+      "updatedAt": "2026-12-17T02:41:23+08:00"
+    },
+    {
+      "key": "4171b564-4fec-4aeb-93f1-05a143f1b2b6",
+      "component": "EmoReply:m1-core/scripts/gen_baseline_corpus.py",
+      "line": 209,
+      "ruleKey": null,
+      "securityCategory": "weak-cryptography",
+      "vulnerabilityProbability": "MEDIUM",
+      "message": "Make sure that using this pseudorandom number generator is safe here.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: PRNG used for synthetic test corpus layout, not security purpose.",
+      "updatedAt": "2026-12-17T02:41:25+08:00"
+    },
+    {
+      "key": "32fbea20-0330-416b-9b15-5da496cd92bf",
+      "component": "EmoReply:m1-core/scripts/gen_baseline_corpus.py",
+      "line": 210,
+      "ruleKey": null,
+      "securityCategory": "weak-cryptography",
+      "vulnerabilityProbability": "MEDIUM",
+      "message": "Make sure that using this pseudorandom number generator is safe here.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: PRNG used for synthetic test corpus layout, not security purpose.",
+      "updatedAt": "2026-12-17T02:41:28+08:00"
+    },
+    {
+      "key": "00c52096-3ae6-4cdf-b58f-1aa2ea6d0759",
+      "component": "EmoReply:m1-core/scripts/gen_baseline_corpus.py",
+      "line": 211,
+      "ruleKey": null,
+      "securityCategory": "weak-cryptography",
+      "vulnerabilityProbability": "MEDIUM",
+      "message": "Make sure that using this pseudorandom number generator is safe here.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: PRNG used for synthetic test corpus layout, not security purpose.",
+      "updatedAt": "2026-12-17T02:41:30+08:00"
+    },
+    {
+      "key": "207cbd42-a92d-4e5d-bee1-44b37f66548c",
+      "component": "EmoReply:m1-core/tests/test_t05730_correction_poc.py",
+      "line": 90,
+      "ruleKey": null,
+      "securityCategory": "encrypt-data",
+      "vulnerabilityProbability": "LOW",
+      "message": "Using http protocol is insecure. Use https instead",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: HTTP URL only used against local unit-test stub, no production traffic.",
+      "updatedAt": "2026-12-17T02:41:32+08:00"
+    },
+    {
+      "key": "3cba6de8-21db-4f96-a9fe-52cb964ad5eb",
+      "component": "EmoReply:m1-core/tests/test_t05730_correction_poc.py",
+      "line": 95,
+      "ruleKey": null,
+      "securityCategory": "encrypt-data",
+      "vulnerabilityProbability": "LOW",
+      "message": "Using http protocol is insecure. Use https instead",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: HTTP URL only used against local unit-test stub, no production traffic.",
+      "updatedAt": "2026-12-17T02:41:35+08:00"
+    },
+    {
+      "key": "3cb5d315-8f7c-4928-b98c-cd870b24f9b4",
+      "component": "EmoReply:m1-core/tests/test_t05730_correction_poc.py",
+      "line": 101,
+      "ruleKey": null,
+      "securityCategory": "encrypt-data",
+      "vulnerabilityProbability": "LOW",
+      "message": "Using http protocol is insecure. Use https instead",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: HTTP URL only used against local unit-test stub, no production traffic.",
+      "updatedAt": "2026-12-17T02:41:37+08:00"
+    },
+    {
+      "key": "64fe8803-785f-48e7-97ef-b465fbe51482",
+      "component": "EmoReply:m1-core/tests/test_t05730_correction_poc.py",
+      "line": 107,
+      "ruleKey": null,
+      "securityCategory": "encrypt-data",
+      "vulnerabilityProbability": "LOW",
+      "message": "Using http protocol is insecure. Use https instead",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: HTTP URL only used against local unit-test stub, no production traffic.",
+      "updatedAt": "2026-12-17T02:41:40+08:00"
+    },
+    {
+      "key": "10a4713f-fbd4-4b53-b67a-e9244954feb4",
+      "component": "EmoReply:desktop-app/scripts/close-ask-e2e.js",
+      "line": 237,
+      "ruleKey": null,
+      "securityCategory": "others",
+      "vulnerabilityProbability": "LOW",
+      "message": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: fixed local test helper command (taskkill/tasklist/powershell), PATH not attacker-controlled.",
+      "updatedAt": "2026-12-17T02:41:42+08:00"
+    },
+    {
+      "key": "012e0dc4-a7ee-4c4b-8dd8-fee710ec079f",
+      "component": "EmoReply:desktop-app/scripts/close-ask-e2e.js",
+      "line": 372,
+      "ruleKey": null,
+      "securityCategory": "others",
+      "vulnerabilityProbability": "LOW",
+      "message": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: fixed local test helper command (taskkill/tasklist/powershell), PATH not attacker-controlled.",
+      "updatedAt": "2026-12-17T02:41:45+08:00"
+    },
+    {
+      "key": "f618730d-af60-4899-adbf-83e16e968789",
+      "component": "EmoReply:desktop-app/scripts/ui-fp-batch.js",
+      "line": 63,
+      "ruleKey": null,
+      "securityCategory": "others",
+      "vulnerabilityProbability": "LOW",
+      "message": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "comment": "Reviewed: fixed local test helper command (taskkill/tasklist/powershell), PATH not attacker-controlled.",
+      "updatedAt": "2026-12-17T02:41:47+08:00"
+    }
+  ],
+  "measures": [
+    {
+      "metric": "coverage",
+      "value": "0.0"
+    },
+    {
+      "metric": "complexity",
+      "value": "6210"
+    },
+    {
+      "metric": "reliability_rating",
+      "value": "1.0"
+    },
+    {
+      "metric": "code_smells",
+      "value": "0"
+    },
+    {
+      "metric": "duplicated_lines_density",
+      "value": "1.0"
+    },
+    {
+      "metric": "security_rating",
+      "value": "1.0"
+    },
+    {
+      "metric": "security_hotspots_reviewed",
+      "value": "100.0"
+    },
+    {
+      "metric": "comment_lines_density",
+      "value": "16.9"
+    },
+    {
+      "metric": "security_hotspots",
+      "value": "0"
+    },
+    {
+      "metric": "sqale_index",
+      "value": "0"
+    },
+    {
+      "metric": "sqale_rating",
+      "value": "1.0"
+    },
+    {
+      "metric": "bugs",
+      "value": "0"
+    },
+    {
+      "metric": "cognitive_complexity",
+      "value": "4124"
+    },
+    {
+      "metric": "ncloc",
+      "value": "25545"
+    },
+    {
+      "metric": "files",
+      "value": "182"
+    },
+    {
+      "metric": "vulnerabilities",
+      "value": "0"
+    }
+  ],
+  "qualityGate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_violations",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "0"
+      }
+    ],
+    "ignoredConditions": false,
+    "period": {
+      "mode": "PREVIOUS_VERSION",
+      "date": "2026-12-17T02:01:39+08:00"
+    },
+    "caycStatus": "compliant"
+  }
+}

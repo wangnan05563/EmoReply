@@ -128,3 +128,7 @@ EmoReply-archive/
 ai_images/
 # 品牌设计过程预览图（最终交付图不带 _preview 前缀，仍正常入库）
 brand/phase3-icon-3d/_preview*
+
+# ---------- SonarQube 治理复扫临时产物（2026-12-17）----------
+/sonar-*.log
+/.sonar-tmp/
