@@ -118,8 +118,9 @@ async function waitFor(d, expr, timeout = 8000, step = 250) {
   return false;
 }
 
-// 弹层由主进程 app:ask-close 事件驱动；<dialog> 容器本身宽高为 0（面板是 absolute），
-// 不能用容器 rect 判断，改看 display + 面板 rect。窗口刚唤回时先轮询，仍没等到就直接调用
+// 弹层由主进程 app:ask-close 事件驱动；容器是 fixed 遮罩（T08891 起 width/height:auto 铺满视口，
+// 此前 <dialog> 的 UA fit-content 会塌成 0×0），判可见仍以 display + 面板 rect 为准最稳。
+// 窗口刚唤回时先轮询，仍没等到就直接调用
 // 同一个 openCloseAsk() 处理器，保证断言的是真实 UI 组件。
 async function closeAskOpen(d) {
   return d.ev(`(() => {

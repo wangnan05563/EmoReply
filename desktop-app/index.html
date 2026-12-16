@@ -238,6 +238,10 @@
     #closeAsk {
       position: fixed; inset: 0; z-index: 75; display: none;
       margin: 0; padding: 0; border: 0; max-width: none; max-height: none;
+      /* T08891：原生 <dialog> 的 UA 样式带 width/height: fit-content；不显式覆盖时，
+         容器在面板(absolute)不参与撑宽的情况下塌成 0×0 → .panel 92% 只剩 32px，
+         文字被挤成一列小字贴在左边缘。与 #settingsPage 同口径写回 auto 撑满视口。 */
+      width: auto; height: auto;
       background: rgba(15, 23, 42, 0.45);
       -webkit-app-region: drag; /* 同 #wizard：整层可拖窗口，面板另置 no-drag 保证可点 */
     }

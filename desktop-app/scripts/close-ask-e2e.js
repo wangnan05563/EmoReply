@@ -104,6 +104,14 @@ const ASK_SNAP = `(async (mode) => ({
   aria: document.querySelector('#winClose').getAttribute('aria-label'),
   remember: localStorage.getItem(${JSON.stringify(REMEMBER_KEY)}),
   action: localStorage.getItem(${JSON.stringify(ACTION_KEY)}),
+  box: (() => {
+    // T08891：<dialog> 的 UA width/height:fit-content 若没被覆盖，容器塌成 0×0、
+    // 面板被 92% 挤成 32px 小字列。这里把「容器铺满视口 + 面板居中且有正常宽度」做成断言。
+    const d = document.querySelector('#closeAsk').getBoundingClientRect();
+    const p = document.querySelector('#closeAsk .panel').getBoundingClientRect();
+    return { dw: Math.round(d.width), dh: Math.round(d.height), pw: Math.round(p.width),
+      ph: Math.round(p.height), px: Math.round(p.x), vw: window.innerWidth, vh: window.innerHeight };
+  })(),
 }))`;
 
 // 护栏：本单会写「记住退出应用」并真的把进程打死，绝不能跑在真实用户档案上
@@ -135,6 +143,10 @@ async function runAskCases(cdp0) {
   const l1 = await ev(cdp0, `(async () => (${ASK_SNAP})(await globalThis.emoReply.closeWindow()))()`);
   t('L1 未记住点关闭→弹窗询问（ask + 弹层可见 + 窗口未藏 + 文案为「每次询问」）',
     l1.mode === 'ask' && l1.shown === 'block' && l1.hidden === false && /每次询问/.test(l1.tip || ''), JSON.stringify(l1));
+  const boxOk = !!l1.box && l1.box.dw === l1.box.vw && l1.box.dh === l1.box.vh
+    && l1.box.pw >= 200 && l1.box.ph >= 100
+    && Math.abs((l1.box.px + l1.box.pw / 2) - l1.box.vw / 2) <= 1;
+  t('L1b 弹层容器铺满视口且面板居中未塌缩（T08891：防 dialog fit-content 挤成小字列）', boxOk, JSON.stringify(l1.box));
 
   // L2 Esc 收起弹层 = 不关闭（用户随时可反悔，且不留任何配置）
   await pressEscape(cdp0);
