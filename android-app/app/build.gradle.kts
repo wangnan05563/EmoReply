@@ -70,8 +70,8 @@ android {
         applicationId = "com.emoreply.poc"
         minSdk = 26
         targetSdk = 35
-        versionCode = 254001
-        versionName = "20261215-001"
+        versionCode = 254701
+        versionName = "20261222-001"
         // T01124：截图 OCR POC 仅 arm64 真机（三星 S 系列），控制 .so 体积；
         // T06065 起支持 -Pabi=x86_64 出模拟器包。
         ndk {
